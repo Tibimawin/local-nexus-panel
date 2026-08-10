@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { BadgeCheck, Ban, Search, ShieldCheck, ShieldX, Unlock, FileText } from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
-import { EmptyState, StatusBadge } from "@/components/admin/ui-bits";
+import { Avatar, EmptyState, StatusBadge } from "@/components/admin/ui-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -104,7 +104,13 @@ function AdvertisersPage() {
                   key={a.id}
                   className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4"
                 >
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 gap-3">
+                    <Avatar
+                      src={a.avatarOrLogoUrl ?? a.avatarUrl}
+                      name={a.professionalName ?? a.companyName}
+                      size={48}
+                    />
+                    <div className="min-w-0">
                     <p className="font-medium text-foreground">{a.professionalName ?? "—"}</p>
                     <p className="text-sm text-muted-foreground">
                       {a.companyName ?? "—"} · CPF/CNPJ: {a.cpfCnpj ?? "—"}
@@ -123,6 +129,7 @@ function AdvertisersPage() {
                         <FileText className="size-3" /> Ver documento enviado
                       </a>
                     )}
+                    </div>
                   </div>
                   <div className="flex gap-2">
                     <Button
@@ -189,9 +196,13 @@ function AdvertisersPage() {
                   {filtered.map((a) => (
                     <TableRow key={a.id}>
                       <TableCell className="font-medium">
-                        <span className="flex items-center gap-1">
-                          {a.professionalName ?? "—"}
-                          {a.isVerified && <BadgeCheck className="size-4 text-success" />}
+                        <span className="flex items-center gap-2">
+                          <Avatar
+                            src={a.avatarOrLogoUrl ?? a.avatarUrl}
+                            name={a.professionalName ?? a.companyName}
+                          />
+                          <span className="truncate">{a.professionalName ?? "—"}</span>
+                          {a.isVerified && <BadgeCheck className="size-4 shrink-0 text-success" />}
                         </span>
                       </TableCell>
                       <TableCell className="text-muted-foreground">

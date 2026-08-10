@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CalendarClock, CreditCard, Pencil, Receipt } from "lucide-react";
+import { CalendarClock, CreditCard, Pencil, Receipt, CalendarPlus, XCircle } from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, KpiCard, StatusBadge } from "@/components/admin/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/table";
 import { useCollection, usePatch } from "@/hooks/use-firestore";
 import { formatCurrency, formatDate, toDate } from "@/lib/firestore";
-import type { AdvertiserDoc, PaymentDoc, SubscriptionDoc } from "@/lib/types";
+import type { AdvertiserDoc, PaymentDoc, PlanDoc, SubscriptionDoc } from "@/lib/types";
 
 export const Route = createFileRoute("/assinaturas")({
   ssr: false,
@@ -56,16 +56,37 @@ export const Route = createFileRoute("/assinaturas")({
   ),
 });
 
-const PLANS = [
+const FALLBACK_PLANS = [
   { id: "basico", name: "Básico" },
   { id: "profissional", name: "Profissional" },
   { id: "premium", name: "Premium" },
 ];
 
+function daysLeft(value: unknown) {
+  const d = toDate(value);
+  if (!d) return null;
+  return Math.ceil((d.getTime() - Date.now()) / 86_400_000);
+}
+
+function Countdown({ value, status }: { value: unknown; status?: string | undefined }) {
+  const days = daysLeft(value);
+  if (status === "EXPIRED" || (days !== null && days < 0))
+    return <span className="text-xs font-medium text-destructive">Expirada</span>;
+  if (days === null) return <span className="text-xs text-muted-foreground">—</span>;
+  const tone =
+    days <= 3 ? "text-destructive" : days <= 7 ? "text-warning" : "text-muted-foreground";
+  return (
+    <span className={`text-xs font-medium ${tone}`}>
+      {days === 0 ? "Expira hoje" : `Expira em ${days} dia(s)`}
+    </span>
+  );
+}
+
 function SubscriptionsPage() {
   const subs = useCollection<SubscriptionDoc>("subscriptions");
   const payments = useCollection<PaymentDoc>("payments");
   const advertisers = useCollection<AdvertiserDoc>("advertisers");
+  const plans = useCollection<PlanDoc>("plans");
   const patch = usePatch("subscriptions");
   const [editing, setEditing] = useState<SubscriptionDoc | null>(null);
   const [planId, setPlanId] = useState("basico");
@@ -84,6 +105,19 @@ function SubscriptionsPage() {
   const received = payList
     .filter((p) => p.status !== "PENDING")
     .reduce((s, p) => s + (p.amount ?? 0), 0);
+
+  const planOptions = (plans.data ?? []).length
+    ? [...(plans.data ?? [])]
+        .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
+        .map((p) => ({ id: p.id, name: p.name ?? p.id }))
+    : FALLBACK_PLANS;
+
+  const extend30 = (s: SubscriptionDoc) => {
+    const base = toDate(s.expirationDate);
+    const from = base && base > new Date() ? base : new Date();
+    const next = new Date(from.getTime() + 30 * 86_400_000);
+    patch.mutate({ id: s.id, data: { expirationDate: next, status: "ACTIVE" } });
+  };
 
   const openEdit = (s: SubscriptionDoc) => {
     setPlanId(s.planId ?? "basico");
@@ -139,6 +173,7 @@ function SubscriptionsPage() {
                         <TableHead>Plano</TableHead>
                         <TableHead>Início</TableHead>
                         <TableHead>Vencimento</TableHead>
+                        <TableHead>Contagem regressiva</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Ações</TableHead>
                       </TableRow>
@@ -159,13 +194,34 @@ function SubscriptionsPage() {
                             {formatDate(s.expirationDate)}
                           </TableCell>
                           <TableCell>
+                            <Countdown value={s.expirationDate} status={s.status} />
+                          </TableCell>
+                          <TableCell>
                             <StatusBadge status={s.status} />
                           </TableCell>
                           <TableCell className="text-right">
+                            <div className="flex flex-wrap justify-end gap-2">
+                            <Button variant="success" size="sm" onClick={() => extend30(s)}>
+                              <CalendarPlus className="size-4" /> +30 dias
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() =>
+                                patch.mutate({
+                                  id: s.id,
+                                  data: { status: "EXPIRED", expirationDate: new Date() },
+                                })
+                              }
+                            >
+                              <XCircle className="size-4" /> Cancelar
+                            </Button>
                             <Button variant="outline" size="sm" onClick={() => openEdit(s)}>
                               <Pencil className="size-4" /> Gerenciar
                             </Button>
+                            </div>
                           </TableCell>
+
                         </TableRow>
                       ))}
                     </TableBody>
@@ -248,7 +304,7 @@ function SubscriptionsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PLANS.map((p) => (
+                  {planOptions.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name}
                     </SelectItem>
@@ -274,7 +330,7 @@ function SubscriptionsPage() {
               variant="brand"
               onClick={() => {
                 if (!editing) return;
-                const plan = PLANS.find((p) => p.id === planId);
+                const plan = planOptions.find((p) => p.id === planId);
                 patch.mutate({
                   id: editing.id,
                   data: {
