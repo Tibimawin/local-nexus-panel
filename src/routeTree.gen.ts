@@ -19,6 +19,7 @@ import { Route as CategoriasRouteImport } from './routes/categorias'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as DenunciasRouteImport } from './routes/denuncias'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as NotificacoesRouteImport } from './routes/notificacoes'
 import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 
@@ -72,6 +73,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotificacoesRoute = NotificacoesRouteImport.update({
+  id: '/notificacoes',
+  path: '/notificacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlanosRoute = PlanosRouteImport.update({
   id: '/planos',
   path: '/planos',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof ConfiguracoesRoute
   '/denuncias': typeof DenunciasRoute
   '/login': typeof LoginRoute
+  '/notificacoes': typeof NotificacoesRoute
   '/planos': typeof PlanosRoute
   '/usuarios': typeof UsuariosRoute
 }
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/denuncias': typeof DenunciasRoute
   '/login': typeof LoginRoute
+  '/notificacoes': typeof NotificacoesRoute
   '/planos': typeof PlanosRoute
   '/usuarios': typeof UsuariosRoute
 }
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/configuracoes': typeof ConfiguracoesRoute
   '/denuncias': typeof DenunciasRoute
   '/login': typeof LoginRoute
+  '/notificacoes': typeof NotificacoesRoute
   '/planos': typeof PlanosRoute
   '/usuarios': typeof UsuariosRoute
 }
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/denuncias'
     | '/login'
+    | '/notificacoes'
     | '/planos'
     | '/usuarios'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/denuncias'
     | '/login'
+    | '/notificacoes'
     | '/planos'
     | '/usuarios'
   id:
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/denuncias'
     | '/login'
+    | '/notificacoes'
     | '/planos'
     | '/usuarios'
   fileRoutesById: FileRoutesById
@@ -182,6 +194,7 @@ export interface RootRouteChildren {
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   DenunciasRoute: typeof DenunciasRoute
   LoginRoute: typeof LoginRoute
+  NotificacoesRoute: typeof NotificacoesRoute
   PlanosRoute: typeof PlanosRoute
   UsuariosRoute: typeof UsuariosRoute
 }
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notificacoes': {
+      id: '/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/notificacoes'
+      preLoaderRoute: typeof NotificacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/planos': {
       id: '/planos'
       path: '/planos'
@@ -286,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesRoute: ConfiguracoesRoute,
   DenunciasRoute: DenunciasRoute,
   LoginRoute: LoginRoute,
+  NotificacoesRoute: NotificacoesRoute,
   PlanosRoute: PlanosRoute,
   UsuariosRoute: UsuariosRoute,
 }
