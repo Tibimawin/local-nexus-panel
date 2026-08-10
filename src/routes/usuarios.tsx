@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Ban, Search, Unlock, UserPlus, Users, Flag, Clock } from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
-import { EmptyState, KpiCard, StatusBadge } from "@/components/admin/ui-bits";
+import { Avatar, EmptyState, KpiCard, StatusBadge } from "@/components/admin/ui-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -147,8 +147,11 @@ function UsersPage() {
                     const status = u.status ?? "active";
                     return (
                       <TableRow key={u.id}>
-                        <TableCell className="max-w-[200px] truncate font-medium">
-                          {u.name ?? "—"}
+                        <TableCell className="max-w-[220px] font-medium">
+                          <span className="flex items-center gap-2">
+                            <Avatar src={u.avatarUrl} name={u.name ?? u.email} />
+                            <span className="truncate">{u.name ?? "—"}</span>
+                          </span>
                         </TableCell>
                         <TableCell className="max-w-[220px] truncate text-muted-foreground">
                           {u.email ?? "—"}
