@@ -3,6 +3,7 @@ export type UserDoc = {
   name?: string;
   email?: string;
   phone?: string;
+  avatarUrl?: string;
   role?: "user" | "advertiser" | "admin";
   status?: "active" | "blocked";
   createdAt?: unknown;
@@ -22,6 +23,8 @@ export type AdvertiserDoc = {
   coverageArea?: string;
   planName?: string;
   status?: "active" | "blocked";
+  avatarOrLogoUrl?: string;
+  avatarUrl?: string;
   documentUrl?: string;
   isVerified?: boolean;
   verificationStatus?: "pending" | "verified" | "unverified";
@@ -110,8 +113,32 @@ export type ReportDoc = {
   advertiserId?: string;
   userId?: string;
   userName?: string;
+  userEmail?: string;
+  userAvatarUrl?: string;
   reason?: string;
   details?: string;
   status?: "pending" | "reviewed" | "dismissed";
+  createdAt?: unknown;
+};
+
+export type PlanDoc = {
+  id: string;
+  name?: string;
+  price?: number;
+  durationDays?: number;
+  adsLimit?: number;
+  photosLimit?: number;
+  benefits?: string[];
+  isActive?: boolean;
+  order?: number;
+};
+
+export type NotificationDoc = {
+  id: string;
+  title?: string;
+  body?: string;
+  type?: "alert" | "offer" | "update";
+  audience?: string;
+  sentBy?: string;
   createdAt?: unknown;
 };
