@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AnunciantesRouteImport } from './routes/anunciantes'
 import { Route as AnunciosRouteImport } from './routes/anuncios'
+import { Route as CategoriasRouteImport } from './routes/categorias'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as LoginRouteImport } from './routes/login'
 
@@ -19,9 +21,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AnunciantesRoute = AnunciantesRouteImport.update({
+  id: '/anunciantes',
+  path: '/anunciantes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AnunciosRoute = AnunciosRouteImport.update({
   id: '/anuncios',
   path: '/anuncios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoriasRoute = CategoriasRouteImport.update({
+  id: '/categorias',
+  path: '/categorias',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
@@ -37,34 +49,61 @@ const LoginRoute = LoginRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/anunciantes': typeof AnunciantesRoute
   '/anuncios': typeof AnunciosRoute
+  '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/login': typeof LoginRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/anunciantes': typeof AnunciantesRoute
   '/anuncios': typeof AnunciosRoute
+  '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/login': typeof LoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/anunciantes': typeof AnunciantesRoute
   '/anuncios': typeof AnunciosRoute
+  '/categorias': typeof CategoriasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/login': typeof LoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/anuncios' | '/configuracoes' | '/login'
+  fullPaths:
+    | '/'
+    | '/anunciantes'
+    | '/anuncios'
+    | '/categorias'
+    | '/configuracoes'
+    | '/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/anuncios' | '/configuracoes' | '/login'
-  id: '__root__' | '/' | '/anuncios' | '/configuracoes' | '/login'
+  to:
+    | '/'
+    | '/anunciantes'
+    | '/anuncios'
+    | '/categorias'
+    | '/configuracoes'
+    | '/login'
+  id:
+    | '__root__'
+    | '/'
+    | '/anunciantes'
+    | '/anuncios'
+    | '/categorias'
+    | '/configuracoes'
+    | '/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnunciantesRoute: typeof AnunciantesRoute
   AnunciosRoute: typeof AnunciosRoute
+  CategoriasRoute: typeof CategoriasRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   LoginRoute: typeof LoginRoute
 }
@@ -78,11 +117,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/anunciantes': {
+      id: '/anunciantes'
+      path: '/anunciantes'
+      fullPath: '/anunciantes'
+      preLoaderRoute: typeof AnunciantesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/anuncios': {
       id: '/anuncios'
       path: '/anuncios'
       fullPath: '/anuncios'
       preLoaderRoute: typeof AnunciosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categorias': {
+      id: '/categorias'
+      path: '/categorias'
+      fullPath: '/categorias'
+      preLoaderRoute: typeof CategoriasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes': {
@@ -104,7 +157,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnunciantesRoute: AnunciantesRoute,
   AnunciosRoute: AnunciosRoute,
+  CategoriasRoute: CategoriasRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   LoginRoute: LoginRoute,
 }
