@@ -1,0 +1,382 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import {
+  Check,
+  Eye,
+  MoreHorizontal,
+  Search,
+  Star,
+  Trash2,
+  X,
+  MessageCircle,
+  BarChart3,
+} from "lucide-react";
+import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
+import { EmptyState, StatusBadge } from "@/components/admin/ui-bits";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useCollection, usePatch } from "@/hooks/use-firestore";
+import { formatCurrency, formatDate } from "@/lib/firestore";
+import type { AdDoc } from "@/lib/types";
+
+export const Route = createFileRoute("/anuncios")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Gestão de Anúncios | Painel Classificados" },
+      {
+        name: "description",
+        content: "Aprove, rejeite, destaque e modere os anúncios da plataforma Classificados Locais.",
+      },
+      { property: "og:title", content: "Gestão de Anúncios | Painel Classificados" },
+      { property: "og:description", content: "Moderação e aprovação de anúncios." },
+    ],
+  }),
+  component: () => (
+    <AdminGuard>
+      <AdsPage />
+    </AdminGuard>
+  ),
+});
+
+const STATUSES = ["ativo", "aguardando_aprovacao", "pausado", "rejeitado", "excluido"] as const;
+
+function AdsPage() {
+  const { data, isLoading } = useCollection<AdDoc>("ads");
+  const patch = usePatch("ads");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [uf, setUf] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [rejecting, setRejecting] = useState<AdDoc | null>(null);
+  const [reason, setReason] = useState("");
+  const [viewing, setViewing] = useState<AdDoc | null>(null);
+
+  const ads = data ?? [];
+  const categories = useMemo(
+    () => [...new Set(ads.map((a) => a.categoryName).filter(Boolean))] as string[],
+    [ads],
+  );
+  const ufs = useMemo(
+    () => [...new Set(ads.map((a) => a.stateUf).filter(Boolean))].sort() as string[],
+    [ads],
+  );
+
+  const filtered = ads.filter((ad) => {
+    if (search && !(ad.title ?? "").toLowerCase().includes(search.toLowerCase())) return false;
+    if (category !== "all" && ad.categoryName !== category) return false;
+    if (uf !== "all" && ad.stateUf !== uf) return false;
+    if (status !== "all" && ad.status !== status) return false;
+    return true;
+  });
+
+  return (
+    <AdminLayout title="Gestão de Anúncios" subtitle={`${filtered.length} anúncio(s) listado(s)`}>
+      <Card className="shadow-elevated">
+        <CardContent className="space-y-4 p-4 lg:p-6">
+          <div className="grid gap-3 md:grid-cols-4">
+            <div className="relative md:col-span-1">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Buscar por título..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger>
+                <SelectValue placeholder="Categoria" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as categorias</SelectItem>
+                {categories.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={uf} onValueChange={setUf}>
+              <SelectTrigger>
+                <SelectValue placeholder="Estado" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os estados</SelectItem>
+                {ufs.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger>
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os status</SelectItem>
+                {STATUSES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s.replace(/_/g, " ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Anúncio</TableHead>
+                  <TableHead>Categoria</TableHead>
+                  <TableHead>Local</TableHead>
+                  <TableHead>Preço</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Criado</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((ad) => (
+                  <TableRow key={ad.id}>
+                    <TableCell className="max-w-[240px]">
+                      <div className="flex items-center gap-2">
+                        {ad.isPromoted && <Star className="size-4 shrink-0 text-primary" />}
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-foreground">{ad.title ?? "—"}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {ad.advertiserName ?? ad.advertiserId ?? "—"}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {ad.categoryName ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {ad.city ? `${ad.city}/${ad.stateUf ?? ""}` : "—"}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {ad.isQuoteOnly ? "Orçamento" : formatCurrency(ad.price)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={ad.status} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(ad.createdAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => setViewing(ad)}>
+                          <Eye className="size-4" />
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() =>
+                                patch.mutate({ id: ad.id, data: { status: "ativo" } })
+                              }
+                            >
+                              <Check className="size-4" /> Aprovar anúncio
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setReason("");
+                                setRejecting(ad);
+                              }}
+                            >
+                              <X className="size-4" /> Rejeitar anúncio
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                patch.mutate({
+                                  id: ad.id,
+                                  data: { isPromoted: !ad.isPromoted },
+                                })
+                              }
+                            >
+                              <Star className="size-4" />
+                              {ad.isPromoted ? "Remover destaque" : "Promover / destacar"}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() =>
+                                patch.mutate({ id: ad.id, data: { status: "excluido" } })
+                              }
+                            >
+                              <Trash2 className="size-4" /> Excluir anúncio
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {!isLoading && filtered.length === 0 && (
+              <EmptyState message="Nenhum anúncio encontrado com os filtros atuais." />
+            )}
+            {isLoading && <EmptyState message="Carregando anúncios..." />}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={!!rejecting} onOpenChange={(o) => !o && setRejecting(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rejeitar anúncio</DialogTitle>
+            <DialogDescription>
+              Informe o motivo da rejeição de “{rejecting?.title}”. O anunciante poderá visualizar
+              essa justificativa.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="reason">Motivo da rejeição</Label>
+            <Textarea
+              id="reason"
+              rows={4}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Ex.: fotos de baixa qualidade, conteúdo fora das regras..."
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejecting(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!reason.trim()}
+              onClick={() => {
+                if (!rejecting) return;
+                patch.mutate({
+                  id: rejecting.id,
+                  data: { status: "rejeitado", rejectionReason: reason.trim() },
+                });
+                setRejecting(null);
+              }}
+            >
+              Confirmar rejeição
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{viewing?.title ?? "Anúncio"}</DialogTitle>
+            <DialogDescription>
+              {viewing?.categoryName} {viewing?.subcategory ? `· ${viewing.subcategory}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          {viewing && (
+            <div className="space-y-5">
+              {viewing.photos && viewing.photos.length > 0 ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {viewing.photos.map((url) => (
+                    <img
+                      key={url}
+                      src={url}
+                      alt={`Foto do anúncio ${viewing.title ?? ""}`}
+                      loading="lazy"
+                      className="aspect-square w-full rounded-lg border border-border object-cover"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Sem fotos cadastradas.</p>
+              )}
+
+              <p className="text-sm text-muted-foreground">{viewing.description ?? "—"}</p>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <InfoRow label="Anunciante" value={viewing.advertiserName ?? viewing.advertiserId} />
+                <InfoRow label="WhatsApp" value={viewing.whatsapp} />
+                <InfoRow
+                  label="Localização"
+                  value={[viewing.neighborhood, viewing.city, viewing.stateName]
+                    .filter(Boolean)
+                    .join(", ")}
+                />
+                <InfoRow
+                  label="Preço"
+                  value={viewing.isQuoteOnly ? "Somente orçamento" : formatCurrency(viewing.price)}
+                />
+                <InfoRow label="Status" value={viewing.status} />
+                <InfoRow label="Criado em" value={formatDate(viewing.createdAt)} />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4">
+                  <BarChart3 className="size-5 text-primary" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">Visualizações</p>
+                    <p className="text-lg font-semibold">{viewing.viewsCount ?? 0}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4">
+                  <MessageCircle className="size-5 text-success" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">Cliques no WhatsApp</p>
+                    <p className="text-lg font-semibold">{viewing.whatsappClicksCount ?? 0}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </AdminLayout>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value?: string | number | undefined }) {
+  return (
+    <div className="rounded-lg border border-border p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="truncate text-sm font-medium text-foreground">{value || "—"}</p>
+    </div>
+  );
+}

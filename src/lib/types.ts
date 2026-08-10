@@ -1,0 +1,98 @@
+export type UserDoc = {
+  id: string;
+  name?: string;
+  email?: string;
+  phone?: string;
+  role?: "user" | "advertiser" | "admin";
+  status?: "active" | "blocked";
+  createdAt?: unknown;
+};
+
+export type AdvertiserDoc = {
+  id: string;
+  userId?: string;
+  professionalName?: string;
+  companyName?: string;
+  cpfCnpj?: string;
+  description?: string;
+  whatsapp?: string;
+  city?: string;
+  stateUf?: string;
+  neighborhood?: string;
+  coverageArea?: string;
+  planName?: string;
+  status?: "active" | "blocked";
+  documentUrl?: string;
+  isVerified?: boolean;
+  verificationStatus?: "pending" | "verified" | "unverified";
+};
+
+export type AdStatus = "ativo" | "aguardando_aprovacao" | "pausado" | "rejeitado" | "excluido";
+
+export type AdDoc = {
+  id: string;
+  advertiserId?: string;
+  advertiserName?: string;
+  title?: string;
+  description?: string;
+  categoryId?: string;
+  categoryName?: string;
+  subcategory?: string;
+  price?: number;
+  isQuoteOnly?: boolean;
+  city?: string;
+  stateUf?: string;
+  stateName?: string;
+  neighborhood?: string;
+  whatsapp?: string;
+  photos?: string[];
+  status?: AdStatus;
+  rejectionReason?: string;
+  isPromoted?: boolean;
+  viewsCount?: number;
+  whatsappClicksCount?: number;
+  createdAt?: unknown;
+};
+
+export type CategoryDoc = {
+  id: string;
+  name?: string;
+  icon?: string;
+  order?: number;
+  status?: "active" | "hidden";
+  subcategories?: string[];
+};
+
+export type SubscriptionDoc = {
+  id: string;
+  advertiserId?: string;
+  planId?: string;
+  planName?: string;
+  startDate?: unknown;
+  expirationDate?: unknown;
+  status?: "ACTIVE" | "EXPIRED" | "PENDING_PAYMENT";
+};
+
+export type PaymentDoc = {
+  id: string;
+  advertiserId?: string;
+  planId?: string;
+  amount?: number;
+  paymentMethod?: string;
+  asaasPaymentId?: string;
+  status?: "RECEIVED" | "CONFIRMED" | "PENDING";
+  createdAt?: unknown;
+};
+
+export type ReviewDoc = {
+  id: string;
+  userId?: string;
+  userName?: string;
+  advertiserId?: string;
+  adId?: string;
+  rating?: number;
+  comment?: string;
+  replyFromAdvertiser?: string;
+  status?: "published" | "hidden";
+  createdAt?: unknown;
+};
