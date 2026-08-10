@@ -101,6 +101,15 @@ function AdsPage() {
   const [rejecting, setRejecting] = useState<AdDoc | null>(null);
   const [reason, setReason] = useState("");
   const [viewing, setViewing] = useState<AdDoc | null>(null);
+  const [penalizing, setPenalizing] = useState<AdDoc | null>(null);
+  const [sort, setSort] = useState("recentes");
+
+  /** Salva a alteração e recalcula a pontuação de alcance do anúncio. */
+  const save = (ad: AdDoc, data: Record<string, unknown>) =>
+    patch.mutate({
+      id: ad.id,
+      data: { ...data, reachScore: computeReach({ ...ad, ...data } as AdDoc) },
+    });
 
   const ads = data ?? [];
   const categories = useMemo(
@@ -112,13 +121,21 @@ function AdsPage() {
     [ads],
   );
 
-  const filtered = ads.filter((ad) => {
-    if (search && !(ad.title ?? "").toLowerCase().includes(search.toLowerCase())) return false;
-    if (category !== "all" && ad.categoryName !== category) return false;
-    if (uf !== "all" && ad.stateUf !== uf) return false;
-    if (status !== "all" && ad.status !== status) return false;
-    return true;
-  });
+  const filtered = ads
+    .filter((ad) => {
+      if (search && !(ad.title ?? "").toLowerCase().includes(search.toLowerCase())) return false;
+      if (category !== "all" && ad.categoryName !== category) return false;
+      if (uf !== "all" && ad.stateUf !== uf) return false;
+      if (status !== "all" && ad.status !== status) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sort === "alcance_desc") return computeReach(b) - computeReach(a);
+      if (sort === "alcance_asc") return computeReach(a) - computeReach(b);
+      if (sort === "denuncias") return (b.reportsCount ?? 0) - (a.reportsCount ?? 0);
+      return 0;
+    });
+
 
   return (
     <AdminLayout title="Gestão de Anúncios" subtitle={`${filtered.length} anúncio(s) listado(s)`}>
