@@ -134,7 +134,10 @@ function DashboardPage() {
   return (
     <AdminLayout title="Dashboard" subtitle="Visão geral da plataforma Classificados Locais">
       <div className="space-y-6">
+        <PendingAdsPanel />
+
         {pendingVerification > 0 && (
+
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
             <div className="flex items-center gap-3">
               <ShieldQuestion className="size-5 text-warning" />
