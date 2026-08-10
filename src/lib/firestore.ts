@@ -2,6 +2,8 @@ import {
   collection,
   doc,
   getDocs,
+  getDoc,
+  setDoc,
   updateDoc,
   addDoc,
   Timestamp,
@@ -45,4 +47,15 @@ export function formatDate(value: unknown) {
 
 export function formatCurrency(value?: number) {
   return (value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+export async function fetchDoc<T>(name: string, id: string): Promise<T | null> {
+  const { db } = getFirebase();
+  const snap = await getDoc(doc(db, name, id));
+  return snap.exists() ? ({ id: snap.id, ...(snap.data() as object) } as T) : null;
+}
+
+export async function saveDoc(name: string, id: string, data: Record<string, unknown>) {
+  const { db } = getFirebase();
+  await setDoc(doc(db, name, id), data, { merge: true });
 }

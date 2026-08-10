@@ -52,12 +52,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCollection, usePatch } from "@/hooks/use-firestore";
+import { useReachConfig } from "@/hooks/use-reach-config";
 import { formatCurrency, formatDate } from "@/lib/firestore";
 import type { AdDoc } from "@/lib/types";
 import {
-  BOOST_POINTS,
-  PENALTIES,
-  TIER_BONUS,
+  PENALTY_FLAGS,
+  PENALTY_LABEL,
   TIER_LABEL,
   computeReach,
   getTier,
@@ -94,6 +94,7 @@ const STATUSES = ["ativo", "aguardando_aprovacao", "pausado", "rejeitado", "excl
 function AdsPage() {
   const { data, isLoading } = useCollection<AdDoc>("ads");
   const patch = usePatch("ads");
+  const { config } = useReachConfig();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [uf, setUf] = useState("all");
@@ -108,7 +109,7 @@ function AdsPage() {
   const save = (ad: AdDoc, data: Record<string, unknown>) =>
     patch.mutate({
       id: ad.id,
-      data: { ...data, reachScore: computeReach({ ...ad, ...data } as AdDoc) },
+      data: { ...data, reachScore: computeReach({ ...ad, ...data } as AdDoc, config) },
     });
 
   const ads = data ?? [];
@@ -130,8 +131,8 @@ function AdsPage() {
       return true;
     })
     .sort((a, b) => {
-      if (sort === "alcance_desc") return computeReach(b) - computeReach(a);
-      if (sort === "alcance_asc") return computeReach(a) - computeReach(b);
+      if (sort === "alcance_desc") return computeReach(b, config) - computeReach(a, config);
+      if (sort === "alcance_asc") return computeReach(a, config) - computeReach(b, config);
       if (sort === "denuncias") return (b.reportsCount ?? 0) - (a.reportsCount ?? 0);
       return 0;
     });
@@ -247,7 +248,7 @@ function AdsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <ReachBadge score={computeReach(ad)} />
+                        <ReachBadge score={computeReach(ad, config)} />
                         {(ad.reportsCount ?? 0) > 0 && (
                           <span className="flex items-center gap-1 text-xs text-destructive">
                             <Flag className="size-3" />
@@ -257,9 +258,9 @@ function AdsPage() {
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {TIER_LABEL[getTier(ad)]}
-                        {TIER_BONUS[getTier(ad)] > 0 ? ` (+${TIER_BONUS[getTier(ad)]})` : ""}
+                        {config.tierBonus[getTier(ad)] > 0 ? ` (+${config.tierBonus[getTier(ad)]})` : ""}
                         {(ad.boostPoints ?? 0) > 0 ? ` · boost +${ad.boostPoints}` : ""}
-                        {penaltyPoints(ad) > 0 ? ` · −${penaltyPoints(ad)}` : ""}
+                        {penaltyPoints(ad, config) > 0 ? ` · −${penaltyPoints(ad, config)}` : ""}
                       </p>
                     </TableCell>
 
@@ -292,11 +293,11 @@ function AdsPage() {
                             <DropdownMenuItem
                               onClick={() =>
                                 save(ad, {
-                                  boostPoints: (ad.boostPoints ?? 0) + BOOST_POINTS,
+                                  boostPoints: (ad.boostPoints ?? 0) + config.boostPoints,
                                 })
                               }
                             >
-                              <Rocket className="size-4" /> Impulsionar (+{BOOST_POINTS} pts)
+                              <Rocket className="size-4" /> Impulsionar (+{config.boostPoints} pts)
                             </DropdownMenuItem>
                             {(["normal", "destaque", "super_destaque"] as PromotionTier[]).map(
                               (tier) => (
@@ -311,7 +312,7 @@ function AdsPage() {
                                   }
                                 >
                                   <Star className="size-4" /> Definir {TIER_LABEL[tier]}
-                                  {TIER_BONUS[tier] > 0 ? ` (+${TIER_BONUS[tier]})` : ""}
+                                  {config.tierBonus[tier] > 0 ? ` (+${config.tierBonus[tier]})` : ""}
                                 </DropdownMenuItem>
                               ),
                             )}
@@ -468,10 +469,16 @@ function AdsPage() {
                     <p className="text-lg font-semibold">{penalizing.reportsCount ?? 0}</p>
                   </div>
                 </div>
-                <ReachBadge score={computeReach(penalizing)} />
+                <ReachBadge score={computeReach(penalizing, config)} />
               </div>
 
-              {PENALTIES.map((p) => {
+              {PENALTY_FLAGS.map((flag) => {
+                const p = {
+                  flag,
+                  label: PENALTY_LABEL[flag].label,
+                  hint: PENALTY_LABEL[flag].hint,
+                  points: config.penaltyPoints[flag],
+                };
                 const flags = (penalizing.penaltyFlags ?? []) as PenaltyFlag[];
                 const active = flags.includes(p.flag);
                 return (
@@ -512,11 +519,11 @@ function AdsPage() {
               <Button
                 variant="brand"
                 onClick={() => {
-                  save(penalizing, { boostPoints: (penalizing.boostPoints ?? 0) + BOOST_POINTS });
+                  save(penalizing, { boostPoints: (penalizing.boostPoints ?? 0) + config.boostPoints });
                   setPenalizing(null);
                 }}
               >
-                <Rocket className="size-4" /> Impulsionar (+{BOOST_POINTS})
+                <Rocket className="size-4" /> Impulsionar (+{config.boostPoints})
               </Button>
             )}
           </DialogFooter>

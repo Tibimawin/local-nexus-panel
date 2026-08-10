@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AlgoritmoRouteImport } from './routes/algoritmo'
 import { Route as AnunciantesRouteImport } from './routes/anunciantes'
 import { Route as AnunciosRouteImport } from './routes/anuncios'
 import { Route as AssinaturasRouteImport } from './routes/assinaturas'
@@ -21,6 +22,11 @@ import { Route as LoginRouteImport } from './routes/login'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlgoritmoRoute = AlgoritmoRouteImport.update({
+  id: '/algoritmo',
+  path: '/algoritmo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnunciantesRoute = AnunciantesRouteImport.update({
@@ -61,6 +67,7 @@ const LoginRoute = LoginRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/algoritmo': typeof AlgoritmoRoute
   '/anunciantes': typeof AnunciantesRoute
   '/anuncios': typeof AnunciosRoute
   '/assinaturas': typeof AssinaturasRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/algoritmo': typeof AlgoritmoRoute
   '/anunciantes': typeof AnunciantesRoute
   '/anuncios': typeof AnunciosRoute
   '/assinaturas': typeof AssinaturasRoute
@@ -82,6 +90,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/algoritmo': typeof AlgoritmoRoute
   '/anunciantes': typeof AnunciantesRoute
   '/anuncios': typeof AnunciosRoute
   '/assinaturas': typeof AssinaturasRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/algoritmo'
     | '/anunciantes'
     | '/anuncios'
     | '/assinaturas'
@@ -104,6 +114,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/algoritmo'
     | '/anunciantes'
     | '/anuncios'
     | '/assinaturas'
@@ -114,6 +125,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/algoritmo'
     | '/anunciantes'
     | '/anuncios'
     | '/assinaturas'
@@ -125,6 +137,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AlgoritmoRoute: typeof AlgoritmoRoute
   AnunciantesRoute: typeof AnunciantesRoute
   AnunciosRoute: typeof AnunciosRoute
   AssinaturasRoute: typeof AssinaturasRoute
@@ -141,6 +154,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/algoritmo': {
+      id: '/algoritmo'
+      path: '/algoritmo'
+      fullPath: '/algoritmo'
+      preLoaderRoute: typeof AlgoritmoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/anunciantes': {
@@ -197,6 +217,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AlgoritmoRoute: AlgoritmoRoute,
   AnunciantesRoute: AnunciantesRoute,
   AnunciosRoute: AnunciosRoute,
   AssinaturasRoute: AssinaturasRoute,
