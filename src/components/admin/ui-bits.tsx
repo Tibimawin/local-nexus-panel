@@ -90,3 +90,32 @@ export function StatusBadge({ status }: { status?: string | undefined }) {
 export function EmptyState({ message }: { message: string }) {
   return <div className="p-10 text-center text-sm text-muted-foreground">{message}</div>;
 }
+
+export function Avatar({
+  src,
+  name,
+  size = 36,
+}: {
+  src?: string | undefined;
+  name?: string | undefined;
+  size?: number;
+}) {
+  const initial = (name ?? "").trim().charAt(0).toUpperCase() || "?";
+  return (
+    <span
+      className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-brand-navy/10 text-xs font-semibold text-brand-navy dark:bg-white/10 dark:text-foreground"
+      style={{ width: size, height: size }}
+    >
+      {src ? (
+        <img
+          src={src}
+          alt={name ? `Foto de ${name}` : "Foto de perfil"}
+          loading="lazy"
+          className="size-full object-cover"
+        />
+      ) : (
+        initial
+      )}
+    </span>
+  );
+}
