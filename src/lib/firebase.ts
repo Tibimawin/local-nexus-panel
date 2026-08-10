@@ -1,69 +1,28 @@
-import { initializeApp, deleteApp, getApps, type FirebaseApp } from "firebase/app";
+import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
+import type { PublicFirebaseConfig } from "./firebase-config.functions";
 
-export type FirebaseConfig = {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  storageBucket: string;
-  messagingSenderId: string;
-  appId: string;
-};
+export type FirebaseConfig = PublicFirebaseConfig;
 
-export const FIREBASE_CONFIG_KEY = "classificados_admin_firebase_config";
-
-export const emptyConfig: FirebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
-};
-
-export function readConfig(): FirebaseConfig | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(FIREBASE_CONFIG_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as FirebaseConfig;
-    if (!parsed?.apiKey || !parsed?.projectId) return null;
-    return { ...emptyConfig, ...parsed };
-  } catch {
-    return null;
-  }
-}
-
-export function saveConfig(config: FirebaseConfig) {
-  window.localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(config));
-  reset();
-}
-
-export function clearConfig() {
-  window.localStorage.removeItem(FIREBASE_CONFIG_KEY);
-  reset();
-}
-
+let runtimeConfig: FirebaseConfig | null = null;
 let cached: { app: FirebaseApp; auth: Auth; db: Firestore } | null = null;
 
-function reset() {
-  if (cached) {
-    void deleteApp(cached.app).catch(() => undefined);
-    cached = null;
-  }
+/** Called once at boot with the configuration served by the backend. */
+export function setRuntimeConfig(config: FirebaseConfig | null) {
+  runtimeConfig = config;
+  cached = null;
 }
 
 export function isConfigured() {
-  return readConfig() !== null;
+  return runtimeConfig !== null;
 }
 
 export function getFirebase() {
   if (cached) return cached;
-  const config = readConfig();
-  if (!config) throw new Error("Firebase não configurado");
+  if (!runtimeConfig) throw new Error("Firebase não configurado no servidor");
   const existing = getApps().find((a) => a.name === "admin-panel");
-  const app = existing ?? initializeApp(config, "admin-panel");
+  const app = existing ?? initializeApp(runtimeConfig, "admin-panel");
   cached = { app, auth: getAuth(app), db: getFirestore(app) };
   return cached;
 }

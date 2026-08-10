@@ -9,11 +9,14 @@ import {
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  setPersistence,
+  browserLocalPersistence,
   signOut as fbSignOut,
   type User,
 } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { getFirebase, isConfigured } from "./firebase";
+import { doc, onSnapshot } from "firebase/firestore";
+import { getFirebase, setRuntimeConfig } from "./firebase";
+import { getFirebaseConfig } from "./firebase-config.functions";
 import type { UserDoc } from "./types";
 
 type AuthState = {
@@ -36,28 +39,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserDoc | null>(null);
 
   useEffect(() => {
-    const ok = isConfigured();
-    setConfigured(ok);
-    if (!ok) {
-      setReady(true);
-      return;
-    }
-    const { auth, db } = getFirebase();
-    const unsub = onAuthStateChanged(auth, async (u) => {
-      setUser(u);
-      if (u) {
-        try {
-          const snap = await getDoc(doc(db, "users", u.uid));
-          setProfile(snap.exists() ? ({ id: snap.id, ...snap.data() } as UserDoc) : null);
-        } catch {
-          setProfile(null);
+    let unsubAuth: (() => void) | undefined;
+    let unsubProfile: (() => void) | undefined;
+    let cancelled = false;
+
+    void (async () => {
+      let ok = false;
+      try {
+        const result = await getFirebaseConfig();
+        if (result.configured && result.config) {
+          setRuntimeConfig(result.config);
+          ok = true;
         }
-      } else {
-        setProfile(null);
+      } catch {
+        ok = false;
       }
-      setReady(true);
-    });
-    return unsub;
+      if (cancelled) return;
+      setConfigured(ok);
+      if (!ok) {
+        setReady(true);
+        return;
+      }
+
+      const { auth, db } = getFirebase();
+      await setPersistence(auth, browserLocalPersistence).catch(() => undefined);
+      unsubAuth = onAuthStateChanged(auth, (u) => {
+        setUser(u);
+        unsubProfile?.();
+        unsubProfile = undefined;
+        if (u) {
+          // Perfil ao vivo: mudanças de role refletem sem recarregar.
+          unsubProfile = onSnapshot(
+            doc(db, "users", u.uid),
+            (snap) => {
+              setProfile(snap.exists() ? ({ id: snap.id, ...snap.data() } as UserDoc) : null);
+              setReady(true);
+            },
+            () => {
+              setProfile(null);
+              setReady(true);
+            },
+          );
+        } else {
+          setProfile(null);
+          setReady(true);
+        }
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+      unsubAuth?.();
+      unsubProfile?.();
+    };
   }, []);
 
   const value = useMemo<AuthState>(() => {

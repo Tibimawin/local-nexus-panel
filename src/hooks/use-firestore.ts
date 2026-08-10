@@ -1,16 +1,44 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { collection, onSnapshot } from "firebase/firestore";
 import { toast } from "sonner";
 import { fetchAll, patchDoc, createDoc } from "@/lib/firestore";
+import { getFirebase } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
 
+/** Live collection: initial fetch + realtime Firestore updates. */
 export function useCollection<T>(name: string) {
   const { configured, isAdmin } = useAuth();
-  return useQuery({
+  const qc = useQueryClient();
+  const enabled = configured && isAdmin;
+
+  const query = useQuery({
     queryKey: ["col", name],
     queryFn: () => fetchAll<T>(name),
-    enabled: configured && isAdmin,
-    staleTime: 30_000,
+    enabled,
+    staleTime: Infinity,
   });
+
+  useEffect(() => {
+    if (!enabled) return;
+    let unsub: (() => void) | undefined;
+    try {
+      const { db } = getFirebase();
+      unsub = onSnapshot(
+        collection(db, name),
+        (snap) => {
+          const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) })) as T[];
+          qc.setQueryData(["col", name], rows);
+        },
+        () => undefined,
+      );
+    } catch {
+      /* configuração ausente */
+    }
+    return () => unsub?.();
+  }, [enabled, name, qc]);
+
+  return query;
 }
 
 export function usePatch(name: string) {
