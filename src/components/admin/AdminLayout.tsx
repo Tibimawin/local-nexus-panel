@@ -1,7 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard,
+  Flag,
+  Users,
   Megaphone,
+
   BadgeCheck,
   Tags,
   CreditCard,
@@ -24,13 +27,16 @@ import { cn } from "@/lib/utils";
 const nav = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/anuncios", label: "Anúncios", icon: Megaphone },
+  { to: "/denuncias", label: "Denúncias", icon: Flag },
   { to: "/anunciantes", label: "Anunciantes", icon: BadgeCheck },
+  { to: "/usuarios", label: "Usuários", icon: Users },
   { to: "/categorias", label: "Categorias", icon: Tags },
   { to: "/assinaturas", label: "Assinaturas", icon: CreditCard },
   { to: "/avaliacoes", label: "Avaliações", icon: Star },
   { to: "/algoritmo", label: "Algoritmo", icon: Sliders },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
+
 
 export function AdminLayout({
   title,

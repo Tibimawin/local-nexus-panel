@@ -102,3 +102,16 @@ export type ReviewDoc = {
   status?: "published" | "hidden";
   createdAt?: unknown;
 };
+
+export type ReportDoc = {
+  id: string;
+  adId?: string;
+  adTitle?: string;
+  advertiserId?: string;
+  userId?: string;
+  userName?: string;
+  reason?: string;
+  details?: string;
+  status?: "pending" | "reviewed" | "dismissed";
+  createdAt?: unknown;
+};
