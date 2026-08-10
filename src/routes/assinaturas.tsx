@@ -219,7 +219,9 @@ function SubscriptionsPage() {
                             <Button variant="outline" size="sm" onClick={() => openEdit(s)}>
                               <Pencil className="size-4" /> Gerenciar
                             </Button>
+                            </div>
                           </TableCell>
+
                         </TableRow>
                       ))}
                     </TableBody>
