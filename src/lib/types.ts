@@ -49,7 +49,13 @@ export type AdDoc = {
   status?: AdStatus;
   rejectionReason?: string;
   isPromoted?: boolean;
+  promotionTier?: "normal" | "destaque" | "super_destaque";
+  boostPoints?: number;
+  penaltyFlags?: string[];
+  reportsCount?: number;
+  reachScore?: number;
   viewsCount?: number;
+
   whatsappClicksCount?: number;
   createdAt?: unknown;
 };

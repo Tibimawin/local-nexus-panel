@@ -10,7 +10,11 @@ import {
   X,
   MessageCircle,
   BarChart3,
+  Rocket,
+  ShieldAlert,
+  Flag,
 } from "lucide-react";
+
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, StatusBadge } from "@/components/admin/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -50,6 +54,20 @@ import {
 import { useCollection, usePatch } from "@/hooks/use-firestore";
 import { formatCurrency, formatDate } from "@/lib/firestore";
 import type { AdDoc } from "@/lib/types";
+import {
+  BOOST_POINTS,
+  PENALTIES,
+  TIER_BONUS,
+  TIER_LABEL,
+  computeReach,
+  getTier,
+  penaltyPoints,
+  reachTone,
+  type PenaltyFlag,
+  type PromotionTier,
+} from "@/lib/reach";
+import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/anuncios")({
   ssr: false,
@@ -83,6 +101,15 @@ function AdsPage() {
   const [rejecting, setRejecting] = useState<AdDoc | null>(null);
   const [reason, setReason] = useState("");
   const [viewing, setViewing] = useState<AdDoc | null>(null);
+  const [penalizing, setPenalizing] = useState<AdDoc | null>(null);
+  const [sort, setSort] = useState("recentes");
+
+  /** Salva a alteração e recalcula a pontuação de alcance do anúncio. */
+  const save = (ad: AdDoc, data: Record<string, unknown>) =>
+    patch.mutate({
+      id: ad.id,
+      data: { ...data, reachScore: computeReach({ ...ad, ...data } as AdDoc) },
+    });
 
   const ads = data ?? [];
   const categories = useMemo(
@@ -94,19 +121,27 @@ function AdsPage() {
     [ads],
   );
 
-  const filtered = ads.filter((ad) => {
-    if (search && !(ad.title ?? "").toLowerCase().includes(search.toLowerCase())) return false;
-    if (category !== "all" && ad.categoryName !== category) return false;
-    if (uf !== "all" && ad.stateUf !== uf) return false;
-    if (status !== "all" && ad.status !== status) return false;
-    return true;
-  });
+  const filtered = ads
+    .filter((ad) => {
+      if (search && !(ad.title ?? "").toLowerCase().includes(search.toLowerCase())) return false;
+      if (category !== "all" && ad.categoryName !== category) return false;
+      if (uf !== "all" && ad.stateUf !== uf) return false;
+      if (status !== "all" && ad.status !== status) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sort === "alcance_desc") return computeReach(b) - computeReach(a);
+      if (sort === "alcance_asc") return computeReach(a) - computeReach(b);
+      if (sort === "denuncias") return (b.reportsCount ?? 0) - (a.reportsCount ?? 0);
+      return 0;
+    });
+
 
   return (
     <AdminLayout title="Gestão de Anúncios" subtitle={`${filtered.length} anúncio(s) listado(s)`}>
       <Card className="shadow-elevated">
         <CardContent className="space-y-4 p-4 lg:p-6">
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
             <div className="relative md:col-span-1">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -155,7 +190,19 @@ function AdsPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select value={sort} onValueChange={setSort}>
+              <SelectTrigger>
+                <SelectValue placeholder="Ordenar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recentes">Ordem padrão</SelectItem>
+                <SelectItem value="alcance_desc">Maior Alcance</SelectItem>
+                <SelectItem value="alcance_asc">Menor Alcance</SelectItem>
+                <SelectItem value="denuncias">Mais Denunciados</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+
 
           <div className="overflow-x-auto rounded-lg border border-border">
             <Table>
@@ -166,9 +213,11 @@ function AdsPage() {
                   <TableHead>Local</TableHead>
                   <TableHead>Preço</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Pontuação de Alcance</TableHead>
                   <TableHead>Criado</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
+
               </TableHeader>
               <TableBody>
                 {filtered.map((ad) => (
@@ -196,6 +245,24 @@ function AdsPage() {
                     <TableCell>
                       <StatusBadge status={ad.status} />
                     </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <ReachBadge score={computeReach(ad)} />
+                        {(ad.reportsCount ?? 0) > 0 && (
+                          <span className="flex items-center gap-1 text-xs text-destructive">
+                            <Flag className="size-3" />
+                            {ad.reportsCount}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {TIER_LABEL[getTier(ad)]}
+                        {TIER_BONUS[getTier(ad)] > 0 ? ` (+${TIER_BONUS[getTier(ad)]})` : ""}
+                        {(ad.boostPoints ?? 0) > 0 ? ` · boost +${ad.boostPoints}` : ""}
+                        {penaltyPoints(ad) > 0 ? ` · −${penaltyPoints(ad)}` : ""}
+                      </p>
+                    </TableCell>
+
                     <TableCell className="text-muted-foreground">
                       {formatDate(ad.createdAt)}
                     </TableCell>
@@ -211,11 +278,7 @@ function AdsPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() =>
-                                patch.mutate({ id: ad.id, data: { status: "ativo" } })
-                              }
-                            >
+                            <DropdownMenuItem onClick={() => save(ad, { status: "ativo" })}>
                               <Check className="size-4" /> Aprovar anúncio
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -228,24 +291,41 @@ function AdsPage() {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
-                                patch.mutate({
-                                  id: ad.id,
-                                  data: { isPromoted: !ad.isPromoted },
+                                save(ad, {
+                                  boostPoints: (ad.boostPoints ?? 0) + BOOST_POINTS,
                                 })
                               }
                             >
-                              <Star className="size-4" />
-                              {ad.isPromoted ? "Remover destaque" : "Promover / destacar"}
+                              <Rocket className="size-4" /> Impulsionar (+{BOOST_POINTS} pts)
+                            </DropdownMenuItem>
+                            {(["normal", "destaque", "super_destaque"] as PromotionTier[]).map(
+                              (tier) => (
+                                <DropdownMenuItem
+                                  key={tier}
+                                  disabled={getTier(ad) === tier}
+                                  onClick={() =>
+                                    save(ad, {
+                                      promotionTier: tier,
+                                      isPromoted: tier !== "normal",
+                                    })
+                                  }
+                                >
+                                  <Star className="size-4" /> Definir {TIER_LABEL[tier]}
+                                  {TIER_BONUS[tier] > 0 ? ` (+${TIER_BONUS[tier]})` : ""}
+                                </DropdownMenuItem>
+                              ),
+                            )}
+                            <DropdownMenuItem onClick={() => setPenalizing(ad)}>
+                              <ShieldAlert className="size-4" /> Penalidades e denúncias
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               className="text-destructive"
-                              onClick={() =>
-                                patch.mutate({ id: ad.id, data: { status: "excluido" } })
-                              }
+                              onClick={() => save(ad, { status: "excluido" })}
                             >
                               <Trash2 className="size-4" /> Excluir anúncio
                             </DropdownMenuItem>
                           </DropdownMenuContent>
+
                         </DropdownMenu>
                       </div>
                     </TableCell>
@@ -368,7 +448,82 @@ function AdsPage() {
           )}
         </DialogContent>
       </Dialog>
+      <Dialog open={!!penalizing} onOpenChange={(o) => !o && setPenalizing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Moderação e penalidades</DialogTitle>
+            <DialogDescription>
+              Aplique flags a “{penalizing?.title}”. Cada flag reduz a pontuação de alcance do
+              anúncio no feed do aplicativo.
+            </DialogDescription>
+          </DialogHeader>
+
+          {penalizing && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 p-4">
+                <div className="flex items-center gap-3">
+                  <Flag className="size-5 text-destructive" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">Denúncias válidas</p>
+                    <p className="text-lg font-semibold">{penalizing.reportsCount ?? 0}</p>
+                  </div>
+                </div>
+                <ReachBadge score={computeReach(penalizing)} />
+              </div>
+
+              {PENALTIES.map((p) => {
+                const flags = (penalizing.penaltyFlags ?? []) as PenaltyFlag[];
+                const active = flags.includes(p.flag);
+                return (
+                  <div
+                    key={p.flag}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border p-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground">
+                        {p.label} <span className="text-destructive">−{p.points} pts</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">{p.hint}</p>
+                    </div>
+                    <Button
+                      variant={active ? "destructive" : "outline"}
+                      size="sm"
+                      onClick={() => {
+                        const next = active
+                          ? flags.filter((f) => f !== p.flag)
+                          : [...flags, p.flag];
+                        save(penalizing, { penaltyFlags: next });
+                        setPenalizing({ ...penalizing, penaltyFlags: next });
+                      }}
+                    >
+                      {active ? "Remover" : "Aplicar"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPenalizing(null)}>
+              Fechar
+            </Button>
+            {penalizing && (
+              <Button
+                variant="brand"
+                onClick={() => {
+                  save(penalizing, { boostPoints: (penalizing.boostPoints ?? 0) + BOOST_POINTS });
+                  setPenalizing(null);
+                }}
+              >
+                <Rocket className="size-4" /> Impulsionar (+{BOOST_POINTS})
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
+
   );
 }
 
@@ -378,5 +533,26 @@ function InfoRow({ label, value }: { label: string; value?: string | number | un
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="truncate text-sm font-medium text-foreground">{value || "—"}</p>
     </div>
+  );
+}
+
+function ReachBadge({ score }: { score: number }) {
+  const tone = {
+    success: "bg-success/15 text-success",
+    primary: "bg-primary/15 text-primary",
+    warning: "bg-warning/15 text-warning",
+    destructive: "bg-destructive/15 text-destructive",
+  }[reachTone(score)];
+
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-11 justify-center rounded-full px-2 py-0.5 text-xs font-semibold",
+        tone,
+      )}
+      title="Pontuação de alcance (0 a 100)"
+    >
+      {score}
+    </span>
   );
 }
