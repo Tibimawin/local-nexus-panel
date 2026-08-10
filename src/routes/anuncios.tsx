@@ -141,7 +141,7 @@ function AdsPage() {
     <AdminLayout title="Gestão de Anúncios" subtitle={`${filtered.length} anúncio(s) listado(s)`}>
       <Card className="shadow-elevated">
         <CardContent className="space-y-4 p-4 lg:p-6">
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
             <div className="relative md:col-span-1">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
