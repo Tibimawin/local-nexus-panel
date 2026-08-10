@@ -231,6 +231,24 @@ function AdsPage() {
                     <TableCell>
                       <StatusBadge status={ad.status} />
                     </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <ReachBadge score={computeReach(ad)} />
+                        {(ad.reportsCount ?? 0) > 0 && (
+                          <span className="flex items-center gap-1 text-xs text-destructive">
+                            <Flag className="size-3" />
+                            {ad.reportsCount}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {TIER_LABEL[getTier(ad)]}
+                        {TIER_BONUS[getTier(ad)] > 0 ? ` (+${TIER_BONUS[getTier(ad)]})` : ""}
+                        {(ad.boostPoints ?? 0) > 0 ? ` · boost +${ad.boostPoints}` : ""}
+                        {penaltyPoints(ad) > 0 ? ` · −${penaltyPoints(ad)}` : ""}
+                      </p>
+                    </TableCell>
+
                     <TableCell className="text-muted-foreground">
                       {formatDate(ad.createdAt)}
                     </TableCell>
