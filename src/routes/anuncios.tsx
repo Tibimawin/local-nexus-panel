@@ -535,3 +535,24 @@ function InfoRow({ label, value }: { label: string; value?: string | number | un
     </div>
   );
 }
+
+function ReachBadge({ score }: { score: number }) {
+  const tone = {
+    success: "bg-success/15 text-success",
+    primary: "bg-primary/15 text-primary",
+    warning: "bg-warning/15 text-warning",
+    destructive: "bg-destructive/15 text-destructive",
+  }[reachTone(score)];
+
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-11 justify-center rounded-full px-2 py-0.5 text-xs font-semibold",
+        tone,
+      )}
+      title="Pontuação de alcance (0 a 100)"
+    >
+      {score}
+    </span>
+  );
+}
