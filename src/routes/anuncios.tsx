@@ -201,9 +201,11 @@ function AdsPage() {
                   <TableHead>Local</TableHead>
                   <TableHead>Preço</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Pontuação de Alcance</TableHead>
                   <TableHead>Criado</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
+
               </TableHeader>
               <TableBody>
                 {filtered.map((ad) => (
