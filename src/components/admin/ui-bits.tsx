@@ -47,6 +47,8 @@ export function StatusBadge({ status }: { status?: string | undefined }) {
     PENDING: "bg-warning/15 text-warning",
     PENDING_PAYMENT: "bg-warning/15 text-warning",
     pending: "bg-warning/15 text-warning",
+    reviewed: "bg-primary/10 text-primary",
+    dismissed: "bg-muted text-muted-foreground",
     pausado: "bg-muted text-muted-foreground",
     hidden: "bg-muted text-muted-foreground",
     unverified: "bg-muted text-muted-foreground",
@@ -56,6 +58,9 @@ export function StatusBadge({ status }: { status?: string | undefined }) {
     EXPIRED: "bg-destructive/15 text-destructive",
   };
   const labels: Record<string, string> = {
+    reviewed: "Aprovada",
+    dismissed: "Descartada",
+
     ativo: "Ativo",
     aguardando_aprovacao: "Aguardando aprovação",
     pausado: "Pausado",
