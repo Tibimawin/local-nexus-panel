@@ -213,18 +213,48 @@ function AdvertisersPage() {
                         <StatusBadge status={accountStatus(a)} />
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="outline" size="sm" onClick={() => toggleBlock(a)}>
-                          {accountStatus(a) === "blocked" ? (
-                            <>
-                              <Unlock className="size-4" /> Desbloquear
-                            </>
+                        <div className="flex flex-wrap justify-end gap-2">
+                          {a.isVerified || a.verificationStatus === "verified" ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                patchAdvertiser.mutate({
+                                  id: a.id,
+                                  data: { isVerified: false, verificationStatus: "unverified" },
+                                })
+                              }
+                            >
+                              <ShieldX className="size-4" /> Remover verificação
+                            </Button>
                           ) : (
-                            <>
-                              <Ban className="size-4" /> Bloquear
-                            </>
+                            <Button
+                              variant="success"
+                              size="sm"
+                              onClick={() =>
+                                patchAdvertiser.mutate({
+                                  id: a.id,
+                                  data: { isVerified: true, verificationStatus: "verified" },
+                                })
+                              }
+                            >
+                              <BadgeCheck className="size-4" /> Conceder verificação
+                            </Button>
                           )}
-                        </Button>
+                          <Button variant="outline" size="sm" onClick={() => toggleBlock(a)}>
+                            {accountStatus(a) === "blocked" ? (
+                              <>
+                                <Unlock className="size-4" /> Desbloquear
+                              </>
+                            ) : (
+                              <>
+                                <Ban className="size-4" /> Bloquear
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       </TableCell>
+
                     </TableRow>
                   ))}
                 </TableBody>
