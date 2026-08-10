@@ -10,7 +10,11 @@ import {
   X,
   MessageCircle,
   BarChart3,
+  Rocket,
+  ShieldAlert,
+  Flag,
 } from "lucide-react";
+
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, StatusBadge } from "@/components/admin/ui-bits";
 import { Button } from "@/components/ui/button";
