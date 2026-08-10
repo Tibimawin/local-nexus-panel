@@ -1,110 +1,95 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Database, Save, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { CheckCircle2, Database, ShieldCheck, AlertTriangle } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  clearConfig,
-  emptyConfig,
-  readConfig,
-  saveConfig,
-  type FirebaseConfig,
-} from "@/lib/firebase";
+import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/configuracoes")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Configurações do Firebase | Painel Classificados" },
+      { title: "Configurações da conexão | Painel Classificados" },
       {
         name: "description",
-        content: "Configure as credenciais do Firebase usadas pelo painel administrativo.",
+        content:
+          "Status da conexão segura entre o painel administrativo e o Firebase do aplicativo.",
       },
-      { property: "og:title", content: "Configurações do Firebase | Painel Classificados" },
-      { property: "og:description", content: "Credenciais Firebase do painel administrativo." },
+      { property: "og:title", content: "Configurações da conexão | Painel Classificados" },
+      {
+        property: "og:description",
+        content: "Conexão segura com o Firebase gerenciada pelo servidor.",
+      },
     ],
   }),
   component: SettingsPage,
 });
 
-const fields: { key: keyof FirebaseConfig; label: string; placeholder: string }[] = [
-  { key: "apiKey", label: "API Key", placeholder: "AIza..." },
-  { key: "authDomain", label: "Auth Domain", placeholder: "meu-app.firebaseapp.com" },
-  { key: "projectId", label: "Project ID", placeholder: "meu-app" },
-  { key: "storageBucket", label: "Storage Bucket", placeholder: "meu-app.appspot.com" },
-  { key: "messagingSenderId", label: "Messaging Sender ID", placeholder: "123456789012" },
-  { key: "appId", label: "App ID", placeholder: "1:1234:web:abcd" },
+const secrets = [
+  "FIREBASE_API_KEY",
+  "FIREBASE_AUTH_DOMAIN",
+  "FIREBASE_PROJECT_ID",
+  "FIREBASE_STORAGE_BUCKET",
+  "FIREBASE_MESSAGING_SENDER_ID",
+  "FIREBASE_APP_ID",
 ];
 
 function SettingsPage() {
-  const [config, setConfig] = useState<FirebaseConfig>(() => readConfig() ?? emptyConfig);
-
-  const handleSave = () => {
-    if (!config.apiKey || !config.projectId) {
-      toast.error("API Key e Project ID são obrigatórios");
-      return;
-    }
-    saveConfig(config);
-    toast.success("Credenciais salvas. Recarregando o painel...");
-    setTimeout(() => window.location.reload(), 700);
-  };
+  const { configured, ready } = useAuth();
 
   return (
     <AdminLayout
-      title="Configurações do Firebase"
-      subtitle="Conecte o painel ao mesmo projeto Firebase do aplicativo mobile"
+      title="Configurações da conexão"
+      subtitle="As credenciais ficam no servidor — nada é salvo no navegador"
     >
       <div className="max-w-3xl space-y-6">
         <Card className="shadow-elevated">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Database className="size-5 text-primary" /> Credenciais do projeto
+              <ShieldCheck className="size-5 text-primary" /> Conexão segura
             </CardTitle>
             <CardDescription>
-              As credenciais ficam salvas neste navegador e são usadas para Authentication e
-              Firestore.
+              O painel carrega a configuração do Firebase diretamente do servidor a cada acesso.
+              Assim o cliente pode entrar de qualquer computador ou celular, sem configurar nada.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            {fields.map((f) => (
-              <div key={f.key} className="space-y-2">
-                <Label htmlFor={f.key}>{f.label}</Label>
-                <Input
-                  id={f.key}
-                  value={config[f.key]}
-                  placeholder={f.placeholder}
-                  onChange={(e) => setConfig({ ...config, [f.key]: e.target.value })}
-                />
-              </div>
-            ))}
-            <div className="sm:col-span-2 flex flex-wrap gap-3 pt-2">
-              <Button variant="brand" onClick={handleSave}>
-                <Save className="size-4" /> Salvar e conectar
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  clearConfig();
-                  setConfig(emptyConfig);
-                  toast.success("Credenciais removidas");
-                  setTimeout(() => window.location.reload(), 700);
-                }}
-              >
-                <Trash2 className="size-4" /> Limpar
-              </Button>
+          <CardContent className="space-y-4">
+            <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+              {!ready ? (
+                <span className="text-muted-foreground">Verificando conexão...</span>
+              ) : configured ? (
+                <>
+                  <CheckCircle2 className="size-5 text-success" />
+                  <span className="text-foreground">
+                    Conectado ao Firebase com credenciais armazenadas no servidor.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="size-5 text-destructive" />
+                  <span className="text-foreground">
+                    Credenciais ausentes no servidor. Cadastre os segredos abaixo para ativar o
+                    painel.
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {secrets.map((s) => (
+                <div key={s} className="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                  <code className="text-xs text-foreground">{s}</code>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
 
         <Card className="shadow-elevated">
           <CardHeader>
-            <CardTitle>Coleções esperadas no Firestore</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Database className="size-5 text-primary" /> Coleções esperadas no Firestore
+            </CardTitle>
             <CardDescription>
-              O painel lê e escreve nas mesmas coleções do aplicativo mobile.
+              O painel lê e escreve em tempo real nas mesmas coleções do aplicativo mobile.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">

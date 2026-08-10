@@ -135,11 +135,11 @@ export function AdminGuard({ children }: { children: ReactNode }) {
     return (
       <CenterCard
         icon={<Settings className="size-6 text-primary" />}
-        title="Configure o Firebase"
-        description="Insira as credenciais do seu projeto Firebase para conectar o painel ao banco de dados do aplicativo."
+        title="Conexão não configurada"
+        description="As credenciais do Firebase são armazenadas com segurança no servidor. Verifique o status da conexão para continuar."
       >
         <Button asChild variant="brand">
-          <Link to="/configuracoes">Abrir configurações</Link>
+          <Link to="/configuracoes">Ver status da conexão</Link>
         </Button>
       </CenterCard>
     );
