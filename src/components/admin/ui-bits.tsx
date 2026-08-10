@@ -34,7 +34,7 @@ export function KpiCard({
   );
 }
 
-export function StatusBadge({ status }: { status?: string }) {
+export function StatusBadge({ status }: { status?: string | undefined }) {
   const map: Record<string, string> = {
     ativo: "bg-success/15 text-success",
     ACTIVE: "bg-success/15 text-success",
