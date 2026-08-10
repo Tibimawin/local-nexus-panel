@@ -54,6 +54,20 @@ import {
 import { useCollection, usePatch } from "@/hooks/use-firestore";
 import { formatCurrency, formatDate } from "@/lib/firestore";
 import type { AdDoc } from "@/lib/types";
+import {
+  BOOST_POINTS,
+  PENALTIES,
+  TIER_BONUS,
+  TIER_LABEL,
+  computeReach,
+  getTier,
+  penaltyPoints,
+  reachTone,
+  type PenaltyFlag,
+  type PromotionTier,
+} from "@/lib/reach";
+import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/anuncios")({
   ssr: false,
