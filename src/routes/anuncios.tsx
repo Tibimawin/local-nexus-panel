@@ -190,7 +190,19 @@ function AdsPage() {
                 ))}
               </SelectContent>
             </Select>
+            <Select value={sort} onValueChange={setSort}>
+              <SelectTrigger>
+                <SelectValue placeholder="Ordenar" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recentes">Ordem padrão</SelectItem>
+                <SelectItem value="alcance_desc">Maior Alcance</SelectItem>
+                <SelectItem value="alcance_asc">Menor Alcance</SelectItem>
+                <SelectItem value="denuncias">Mais Denunciados</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+
 
           <div className="overflow-x-auto rounded-lg border border-border">
             <Table>
