@@ -211,11 +211,7 @@ function AdsPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() =>
-                                patch.mutate({ id: ad.id, data: { status: "ativo" } })
-                              }
-                            >
+                            <DropdownMenuItem onClick={() => save(ad, { status: "ativo" })}>
                               <Check className="size-4" /> Aprovar anúncio
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -228,24 +224,41 @@ function AdsPage() {
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
-                                patch.mutate({
-                                  id: ad.id,
-                                  data: { isPromoted: !ad.isPromoted },
+                                save(ad, {
+                                  boostPoints: (ad.boostPoints ?? 0) + BOOST_POINTS,
                                 })
                               }
                             >
-                              <Star className="size-4" />
-                              {ad.isPromoted ? "Remover destaque" : "Promover / destacar"}
+                              <Rocket className="size-4" /> Impulsionar (+{BOOST_POINTS} pts)
+                            </DropdownMenuItem>
+                            {(["normal", "destaque", "super_destaque"] as PromotionTier[]).map(
+                              (tier) => (
+                                <DropdownMenuItem
+                                  key={tier}
+                                  disabled={getTier(ad) === tier}
+                                  onClick={() =>
+                                    save(ad, {
+                                      promotionTier: tier,
+                                      isPromoted: tier !== "normal",
+                                    })
+                                  }
+                                >
+                                  <Star className="size-4" /> Definir {TIER_LABEL[tier]}
+                                  {TIER_BONUS[tier] > 0 ? ` (+${TIER_BONUS[tier]})` : ""}
+                                </DropdownMenuItem>
+                              ),
+                            )}
+                            <DropdownMenuItem onClick={() => setPenalizing(ad)}>
+                              <ShieldAlert className="size-4" /> Penalidades e denúncias
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               className="text-destructive"
-                              onClick={() =>
-                                patch.mutate({ id: ad.id, data: { status: "excluido" } })
-                              }
+                              onClick={() => save(ad, { status: "excluido" })}
                             >
                               <Trash2 className="size-4" /> Excluir anúncio
                             </DropdownMenuItem>
                           </DropdownMenuContent>
+
                         </DropdownMenu>
                       </div>
                     </TableCell>
