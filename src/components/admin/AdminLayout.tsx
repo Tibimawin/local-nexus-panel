@@ -6,6 +6,7 @@ import {
   Tags,
   CreditCard,
   Star,
+  Sliders,
   Settings,
   LogOut,
   Moon,
@@ -27,6 +28,7 @@ const nav = [
   { to: "/categorias", label: "Categorias", icon: Tags },
   { to: "/assinaturas", label: "Assinaturas", icon: CreditCard },
   { to: "/avaliacoes", label: "Avaliações", icon: Star },
+  { to: "/algoritmo", label: "Algoritmo", icon: Sliders },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 
