@@ -448,7 +448,82 @@ function AdsPage() {
           )}
         </DialogContent>
       </Dialog>
+      <Dialog open={!!penalizing} onOpenChange={(o) => !o && setPenalizing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Moderação e penalidades</DialogTitle>
+            <DialogDescription>
+              Aplique flags a “{penalizing?.title}”. Cada flag reduz a pontuação de alcance do
+              anúncio no feed do aplicativo.
+            </DialogDescription>
+          </DialogHeader>
+
+          {penalizing && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 p-4">
+                <div className="flex items-center gap-3">
+                  <Flag className="size-5 text-destructive" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">Denúncias válidas</p>
+                    <p className="text-lg font-semibold">{penalizing.reportsCount ?? 0}</p>
+                  </div>
+                </div>
+                <ReachBadge score={computeReach(penalizing)} />
+              </div>
+
+              {PENALTIES.map((p) => {
+                const flags = (penalizing.penaltyFlags ?? []) as PenaltyFlag[];
+                const active = flags.includes(p.flag);
+                return (
+                  <div
+                    key={p.flag}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border p-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground">
+                        {p.label} <span className="text-destructive">−{p.points} pts</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">{p.hint}</p>
+                    </div>
+                    <Button
+                      variant={active ? "destructive" : "outline"}
+                      size="sm"
+                      onClick={() => {
+                        const next = active
+                          ? flags.filter((f) => f !== p.flag)
+                          : [...flags, p.flag];
+                        save(penalizing, { penaltyFlags: next });
+                        setPenalizing({ ...penalizing, penaltyFlags: next });
+                      }}
+                    >
+                      {active ? "Remover" : "Aplicar"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPenalizing(null)}>
+              Fechar
+            </Button>
+            {penalizing && (
+              <Button
+                variant="brand"
+                onClick={() => {
+                  save(penalizing, { boostPoints: (penalizing.boostPoints ?? 0) + BOOST_POINTS });
+                  setPenalizing(null);
+                }}
+              >
+                <Rocket className="size-4" /> Impulsionar (+{BOOST_POINTS})
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
+
   );
 }
 
