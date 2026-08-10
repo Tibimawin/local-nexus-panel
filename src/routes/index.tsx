@@ -23,7 +23,9 @@ import {
   Legend,
 } from "recharts";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
+import { PendingAdsPanel } from "@/components/admin/PendingAdsPanel";
 import { EmptyState, KpiCard, StatusBadge } from "@/components/admin/ui-bits";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
