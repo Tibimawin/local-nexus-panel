@@ -1,8 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Database, ShieldCheck, AlertTriangle } from "lucide-react";
+import { CheckCircle2, Database, ShieldCheck, AlertTriangle, RefreshCw, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { useCollection, usePatch } from "@/hooks/use-firestore";
+import type { PlanDoc } from "@/lib/types";
 
 export const Route = createFileRoute("/configuracoes")({
   ssr: false,
@@ -35,6 +40,67 @@ const secrets = [
 
 function SettingsPage() {
   const { configured, ready } = useAuth();
+  const plans = useCollection<PlanDoc>("plans");
+  const patch = usePatch("plans");
+  const [migrating, setMigrating] = useState(false);
+
+  const handleMigration = async () => {
+    if (!plans.data || plans.data.length === 0) {
+      toast.error("Nenhum plano encontrado para migrar.");
+      return;
+    }
+
+    setMigrating(true);
+    let count = 0;
+
+    try {
+      for (const plan of plans.data) {
+        // Se benefits for um array (estrutura antiga)
+        if (Array.isArray(plan.benefits)) {
+          const oldBenefits = plan.benefits as unknown as string[];
+          const newBenefits: Record<string, boolean> = {};
+
+          // Mapeamento simples baseado em palavras-chave para converter o texto em booleano
+          const keywords: Record<string, string> = {
+            "selo": "verifiedBadge",
+            "verificação": "verifiedBadge",
+            "destaque": "highlightedSearch",
+            "busca": "highlightedSearch",
+            "foto": "unlimitedPhotos",
+            "ilimitada": "unlimitedPhotos",
+            "suporte": "prioritySupport",
+            "anúncio": "noAds",
+          };
+
+          oldBenefits.forEach(benefit => {
+            const lower = benefit.toLowerCase();
+            Object.entries(keywords).forEach(([key, field]) => {
+              if (lower.includes(key)) {
+                newBenefits[field] = true;
+              }
+            });
+          });
+
+          await patch.mutateAsync({ 
+            id: plan.id, 
+            data: { benefits: newBenefits } 
+          });
+          count++;
+        }
+      }
+
+      if (count > 0) {
+        toast.success(`${count} planos migrados para a nova estrutura.`);
+      } else {
+        toast.info("Todos os planos já estão na nova estrutura.");
+      }
+    } catch (error) {
+      console.error("Erro na migração:", error);
+      toast.error("Erro ao migrar alguns planos.");
+    } finally {
+      setMigrating(false);
+    }
+  };
 
   return (
     <AdminLayout
@@ -106,6 +172,39 @@ function SettingsPage() {
                 <code className="text-foreground">{c}</code>
               </div>
             ))}
+          </CardContent>
+        </Card>
+        <Card className="shadow-elevated border-primary/20 bg-primary/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <RefreshCw className="size-5 text-primary" /> Manutenção & Migração
+            </CardTitle>
+            <CardDescription>
+              Ferramentas para atualizar a estrutura do banco de dados legado.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-medium">Migrar Estrutura de Benefícios</p>
+                <p className="text-xs text-muted-foreground">
+                  Converte os benefícios de texto (array) para o novo formato de chaves booleanas.
+                </p>
+              </div>
+              <Button 
+                variant="brand" 
+                size="sm" 
+                onClick={handleMigration} 
+                disabled={migrating || !ready || !configured}
+              >
+                {migrating ? (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="mr-2 size-4" />
+                )}
+                Executar Migração
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
