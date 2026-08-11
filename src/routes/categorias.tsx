@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Tags } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Search, Tags } from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, StatusBadge } from "@/components/admin/ui-bits";
+import { CATEGORY_ICONS, DynamicIcon } from "@/components/admin/IconPicker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
