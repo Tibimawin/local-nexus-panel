@@ -87,6 +87,10 @@ const BENEFIT_LABELS: Record<keyof PlanBenefits, string> = {
   unlimitedPhotos: "Fotos ilimitadas",
   prioritySupport: "Suporte Prioritário",
   noAds: "Sem anúncios externos",
+  analyticsStats: "Estatísticas de visualização e cliques",
+  mapVisibility: "Exibição no mapa e avaliações",
+  searchPriority: "Prioridade no topo das buscas",
+  completeReports: "Relatórios e estatísticas completas",
 };
 
 function PlansPage() {

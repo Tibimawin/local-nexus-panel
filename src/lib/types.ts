@@ -128,6 +128,10 @@ export type PlanBenefits = {
   unlimitedPhotos?: boolean;
   prioritySupport?: boolean;
   noAds?: boolean;
+  analyticsStats?: boolean;
+  mapVisibility?: boolean;
+  searchPriority?: boolean;
+  completeReports?: boolean;
 };
 
 export type PlanDoc = {
