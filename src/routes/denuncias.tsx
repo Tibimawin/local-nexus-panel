@@ -247,8 +247,9 @@ function ReportsPage() {
                           </Button>
                         )}
                       </div>
-                        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                          <Check className="size-3" /> Analisada
+                      {r.status === "reviewed" && (
+                        <span className="inline-flex items-center gap-1 text-xs text-success font-medium">
+                          <Check className="size-3" /> Resolvida
                         </span>
                       )}
                     </div>
