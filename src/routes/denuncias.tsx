@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { useCollection, usePatch } from "@/hooks/use-firestore";
 import { formatCurrency, formatDate, toDate } from "@/lib/firestore";
-import type { AdDoc, ReportDoc, UserDoc } from "@/lib/types";
+import type { AdDoc, AdvertiserDoc, ReportDoc, UserDoc } from "@/lib/types";
 
 export const Route = createFileRoute("/denuncias")({
   ssr: false,
@@ -43,6 +43,7 @@ function ReportsPage() {
   const reports = useCollection<ReportDoc>("reports");
   const ads = useCollection<AdDoc>("ads");
   const users = useCollection<UserDoc>("users");
+  const advertisers = useCollection<AdvertiserDoc>("advertisers");
   const patchReport = usePatch("reports");
   const patchAd = usePatch("ads");
   const [status, setStatus] = useState<"pending" | "reviewed" | "dismissed" | "all">("pending");
@@ -58,6 +59,12 @@ function ReportsPage() {
     (users.data ?? []).forEach((u) => map.set(u.id, u));
     return map;
   }, [users.data]);
+
+  const advertisersById = useMemo(() => {
+    const map = new Map<string, AdvertiserDoc>();
+    (advertisers.data ?? []).forEach((a) => map.set(a.id, a));
+    return map;
+  }, [advertisers.data]);
 
   const all = reports.data ?? [];
   const list = [...all]
@@ -133,7 +140,9 @@ function ReportsPage() {
                 const ad = r.adId ? adById.get(r.adId) : undefined;
                 const reporter = r.userId ? userById.get(r.userId) : undefined;
                 const reporterName = r.userName ?? reporter?.name;
-                const photo = ad?.photos?.[0];
+                const adPhoto = ad?.photos?.[0];
+                const advertiser = ad?.advertiserId ? advertisersById.get(ad.advertiserId) : undefined;
+                const adDisplayPhoto = adPhoto || advertiser?.avatarOrLogoUrl || advertiser?.avatarUrl;
                 const pending = (r.status ?? "pending") === "pending";
                 return (
                   <div
@@ -141,9 +150,9 @@ function ReportsPage() {
                     className="grid gap-4 rounded-xl border border-border bg-muted/20 p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_auto]"
                   >
                     <div className="flex gap-3">
-                      {photo ? (
+                      {adDisplayPhoto ? (
                         <img
-                          src={photo}
+                          src={adDisplayPhoto}
                           alt={`Foto do anúncio ${r.adTitle ?? ad?.title ?? ""}`}
                           loading="lazy"
                           className="size-20 shrink-0 rounded-lg border border-border object-cover"
