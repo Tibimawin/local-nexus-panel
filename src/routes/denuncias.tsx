@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Flag, ShieldX, Trash2, Check, ImageOff } from "lucide-react";
+import { Flag, ShieldX, Trash2, Check, ImageOff, MessageSquare } from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { Avatar, EmptyState, KpiCard, StatusBadge } from "@/components/admin/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { useCollection, usePatch } from "@/hooks/use-firestore";
 import { formatCurrency, formatDate, toDate } from "@/lib/firestore";
 import type { AdDoc, AdvertiserDoc, ReportDoc, UserDoc } from "@/lib/types";
@@ -47,6 +56,11 @@ function ReportsPage() {
   const patchReport = usePatch("reports");
   const patchAd = usePatch("ads");
   const [status, setStatus] = useState<ReportDoc["status"] | "all">("pending");
+  const [modalData, setModalData] = useState<{
+    report: ReportDoc;
+    targetStatus: ReportDoc["status"];
+  } | null>(null);
+  const [reason, setReason] = useState("");
 
   const adById = useMemo(() => {
     const map = new Map<string, AdDoc>();
@@ -73,18 +87,37 @@ function ReportsPage() {
 
   const countBy = (s: string) => all.filter((r) => (r.status ?? "pending") === s).length;
 
-  const banAd = (r: ReportDoc) => {
-    patchReport.mutate({ id: r.id, data: { status: "reviewed" } });
-    if (r.adId) {
-      const ad = adById.get(r.adId);
+  const handleUpdateStatus = (r: ReportDoc, nextStatus: ReportDoc["status"]) => {
+    setModalData({ report: r, targetStatus: nextStatus });
+    setReason("");
+  };
+
+  const confirmStatusUpdate = () => {
+    if (!modalData || !reason.trim()) return;
+
+    const { report, targetStatus } = modalData;
+
+    patchReport.mutate({
+      id: report.id,
+      data: {
+        status: targetStatus,
+        resolutionReason: reason.trim(),
+      },
+    });
+
+    // Se estiver banindo o anúncio
+    if (targetStatus === "reviewed" && report.adId) {
+      const ad = adById.get(report.adId);
       patchAd.mutate({
-        id: r.adId,
+        id: report.adId,
         data: {
           status: "excluido",
           reportsCount: (ad?.reportsCount ?? 0) + 1,
         },
       });
     }
+
+    setModalData(null);
   };
 
   return (
@@ -207,6 +240,16 @@ function ReportsPage() {
                         {r.details && (
                           <p className="mt-1 text-sm text-muted-foreground">{r.details}</p>
                         )}
+                        {r.resolutionReason && (
+                          <div className="mt-3 border-t border-border pt-2">
+                            <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+                              <MessageSquare className="size-3" /> Justificativa do Admin
+                            </p>
+                            <p className="mt-0.5 text-xs italic text-muted-foreground">
+                              {r.resolutionReason}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -219,7 +262,11 @@ function ReportsPage() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {r.status !== "reviewed" && (
-                          <Button variant="success" size="sm" onClick={() => banAd(r)}>
+                          <Button
+                            variant="success"
+                            size="sm"
+                            onClick={() => handleUpdateStatus(r, "reviewed")}
+                          >
                             <Trash2 className="size-4" /> Banir anúncio (Resolver)
                           </Button>
                         )}
@@ -227,9 +274,7 @@ function ReportsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() =>
-                              patchReport.mutate({ id: r.id, data: { status: "in_review" } })
-                            }
+                            onClick={() => handleUpdateStatus(r, "in_review")}
                           >
                             <Flag className="size-4" /> Em análise
                           </Button>
@@ -239,9 +284,7 @@ function ReportsPage() {
                             variant="ghost"
                             size="sm"
                             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() =>
-                              patchReport.mutate({ id: r.id, data: { status: "dismissed" } })
-                            }
+                            onClick={() => handleUpdateStatus(r, "dismissed")}
                           >
                             <ShieldX className="size-4" /> Rejeitar
                           </Button>
@@ -259,6 +302,44 @@ function ReportsPage() {
             )}
           </CardContent>
         </Card>
+
+        <Dialog open={!!modalData} onOpenChange={(open) => !open && setModalData(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Atualizar Status da Denúncia</DialogTitle>
+              <DialogDescription>
+                Justifique a alteração para{" "}
+                <span className="font-bold">
+                  {modalData?.targetStatus === "reviewed"
+                    ? "Banir anúncio (Resolvido)"
+                    : modalData?.targetStatus === "in_review"
+                      ? "Em análise"
+                      : "Rejeitar"}
+                </span>
+                .
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                Motivo/Justificativa (Obrigatório)
+              </label>
+              <Textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Explique o porquê desta decisão..."
+                className="mt-2 min-h-32"
+              />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setModalData(null)}>
+                Cancelar
+              </Button>
+              <Button disabled={!reason.trim()} onClick={confirmStatusUpdate}>
+                Confirmar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AdminLayout>
   );

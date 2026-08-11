@@ -118,6 +118,7 @@ export type ReportDoc = {
   reason?: string;
   details?: string;
   status?: "pending" | "in_review" | "reviewed" | "dismissed";
+  resolutionReason?: string;
   createdAt?: unknown;
 };
 
