@@ -120,7 +120,7 @@ function ReportsPage() {
               <CardTitle>Denúncias dos usuários</CardTitle>
               <CardDescription>Coleção reports do Firestore, em tempo real</CardDescription>
             </div>
-            <Select value={status} onValueChange={(v) => setStatus(v as any)}>
+            <Select value={status || "all"} onValueChange={(v) => setStatus(v as any)}>
               <SelectTrigger className="w-48">
                 <SelectValue />
               </SelectTrigger>
