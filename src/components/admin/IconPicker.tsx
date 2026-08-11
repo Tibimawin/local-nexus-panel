@@ -126,11 +126,11 @@ export function DynamicIcon({
 }) {
   if (!name) return null;
   
-  const IconComponent = (LucideIcons as any)[name];
+  const IconComponent = LucideIcons[name];
   
-  if (!IconComponent || typeof IconComponent !== "function") {
+  if (!IconComponent) {
     // Fallback icon if the name doesn't match a Lucide icon
-    return <LucideIcons.HelpCircle className={className} size={size} />;
+    return <HelpCircle className={className} size={size} />;
   }
   
   return <IconComponent className={className} size={size} />;
