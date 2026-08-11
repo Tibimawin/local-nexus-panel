@@ -136,7 +136,12 @@ function CategoriesPage() {
                       </div>
                     </TableCell>
                     <TableCell className="font-medium">{c.name ?? "—"}</TableCell>
-                    <TableCell className="text-muted-foreground">{c.icon ?? "—"}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <DynamicIcon name={c.icon} size={18} />
+                        <span className="text-xs">{c.icon ?? "—"}</span>
+                      </div>
+                    </TableCell>
                     <TableCell className="max-w-[280px] text-xs text-muted-foreground">
                       {(c.subcategories ?? []).join(", ") || "—"}
                     </TableCell>
@@ -206,12 +211,30 @@ function CategoriesPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="icon">Ícone</Label>
-                <Input
-                  id="icon"
-                  placeholder="wrench"
-                  value={draft.icon}
-                  onChange={(e) => setDraft({ ...draft, icon: e.target.value })}
-                />
+                <div className="grid grid-cols-6 gap-2 max-h-[200px] overflow-y-auto p-2 border border-border rounded-md">
+                  {CATEGORY_ICONS.map((iconName) => (
+                    <Button
+                      key={iconName}
+                      variant={draft.icon === iconName ? "brand" : "outline"}
+                      size="icon"
+                      className="size-9 shrink-0"
+                      onClick={() => setDraft({ ...draft, icon: iconName })}
+                      title={iconName}
+                    >
+                      <DynamicIcon name={iconName} size={18} />
+                    </Button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="text-[10px] text-muted-foreground uppercase font-semibold">Busca manual:</span>
+                  <Input
+                    id="icon"
+                    placeholder="Ex: wrench"
+                    className="h-7 text-xs"
+                    value={draft.icon}
+                    onChange={(e) => setDraft({ ...draft, icon: e.target.value })}
+                  />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="order">Ordem</Label>
