@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Database, ShieldCheck, AlertTriangle, RefreshCw, Loader2 } from "lucide-react";
+import { CheckCircle2, Database, ShieldCheck, AlertTriangle, RefreshCw, Loader2, Eye } from "lucide-react";
 import { useState } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,8 +43,9 @@ function SettingsPage() {
   const plans = useCollection<PlanDoc>("plans");
   const patch = usePatch("plans");
   const [migrating, setMigrating] = useState(false);
+  const [isPreviewMode, setIsPreviewMode] = useState(true);
 
-  const handleMigration = async () => {
+  const handleMigration = async (dryRun: boolean = false) => {
     if (!plans.data || plans.data.length === 0) {
       toast.error("Nenhum plano encontrado para migrar.");
       return;
@@ -57,46 +58,56 @@ function SettingsPage() {
       for (const plan of plans.data) {
         // Se benefits for um array (estrutura antiga)
         if (Array.isArray(plan.benefits)) {
-          const oldBenefits = plan.benefits as unknown as string[];
-          const newBenefits: Record<string, boolean> = {};
+          if (!dryRun) {
+            const oldBenefits = plan.benefits as unknown as string[];
+            const newBenefits: Record<string, boolean> = {};
 
-          // Mapeamento simples baseado em palavras-chave para converter o texto em booleano
-          const keywords: Record<string, string> = {
-            "selo": "verifiedBadge",
-            "verificação": "verifiedBadge",
-            "destaque": "highlightedSearch",
-            "busca": "highlightedSearch",
-            "foto": "unlimitedPhotos",
-            "ilimitada": "unlimitedPhotos",
-            "suporte": "prioritySupport",
-            "anúncio": "noAds",
-          };
+            // Mapeamento simples baseado em palavras-chave para converter o texto em booleano
+            const keywords: Record<string, string> = {
+              "selo": "verifiedBadge",
+              "verificação": "verifiedBadge",
+              "destaque": "highlightedSearch",
+              "busca": "highlightedSearch",
+              "foto": "unlimitedPhotos",
+              "ilimitada": "unlimitedPhotos",
+              "suporte": "prioritySupport",
+              "anúncio": "noAds",
+            };
 
-          oldBenefits.forEach(benefit => {
-            const lower = benefit.toLowerCase();
-            Object.entries(keywords).forEach(([key, field]) => {
-              if (lower.includes(key)) {
-                newBenefits[field] = true;
-              }
+            oldBenefits.forEach(benefit => {
+              const lower = benefit.toLowerCase();
+              Object.entries(keywords).forEach(([key, field]) => {
+                if (lower.includes(key)) {
+                  newBenefits[field] = true;
+                }
+              });
             });
-          });
 
-          await patch.mutateAsync({ 
-            id: plan.id, 
-            data: { benefits: newBenefits } 
-          });
+            await patch.mutateAsync({ 
+              id: plan.id, 
+              data: { benefits: newBenefits } 
+            });
+          }
           count++;
         }
       }
 
-      if (count > 0) {
-        toast.success(`${count} planos migrados para a nova estrutura.`);
+      if (dryRun) {
+        if (count > 0) {
+          toast.info(`${count} planos seriam alterados na migração.`);
+        } else {
+          toast.info("Nenhum plano precisa de migração.");
+        }
       } else {
-        toast.info("Todos os planos já estão na nova estrutura.");
+        if (count > 0) {
+          toast.success(`${count} planos migrados com sucesso.`);
+        } else {
+          toast.info("Todos os planos já estão na nova estrutura.");
+        }
       }
     } catch (error) {
       console.error("Erro na migração:", error);
-      toast.error("Erro ao migrar alguns planos.");
+      toast.error(dryRun ? "Erro ao analisar planos." : "Erro ao migrar alguns planos.");
     } finally {
       setMigrating(false);
     }
@@ -191,19 +202,34 @@ function SettingsPage() {
                   Converte os benefícios de texto (array) para o novo formato de chaves booleanas.
                 </p>
               </div>
-              <Button 
-                variant="brand" 
-                size="sm" 
-                onClick={handleMigration} 
-                disabled={migrating || !ready || !configured}
-              >
-                {migrating ? (
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="mr-2 size-4" />
-                )}
-                Executar Migração
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => handleMigration(true)} 
+                  disabled={migrating || !ready || !configured}
+                >
+                  {migrating ? (
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                  ) : (
+                    <Eye className="mr-2 size-4" />
+                  )}
+                  Modo de Prévia
+                </Button>
+                <Button 
+                  variant="brand" 
+                  size="sm" 
+                  onClick={() => handleMigration(false)} 
+                  disabled={migrating || !ready || !configured}
+                >
+                  {migrating ? (
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="mr-2 size-4" />
+                  )}
+                  Executar Migração
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
