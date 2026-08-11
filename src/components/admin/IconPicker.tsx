@@ -192,7 +192,6 @@ export const CATEGORY_ICONS: IconName[] = [
   "Shirt",
   "Armchair",
   "Book",
-  "Tool",
   "Pizza",
   "Zap",
   "Globe",
