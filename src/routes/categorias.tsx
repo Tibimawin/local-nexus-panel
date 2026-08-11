@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Search, Tags } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Search, Tags, Trash2 } from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, StatusBadge } from "@/components/admin/ui-bits";
 import { CATEGORY_ICONS, DynamicIcon } from "@/components/admin/IconPicker";
@@ -24,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCollection, useCreate, usePatch } from "@/hooks/use-firestore";
+import { useCollection, useCreate, usePatch, useDelete } from "@/hooks/use-firestore";
 import type { CategoryDoc } from "@/lib/types";
 
 export const Route = createFileRoute("/categorias")({
@@ -56,7 +56,9 @@ function CategoriesPage() {
   const { data, isLoading } = useCollection<CategoryDoc>("categories");
   const patch = usePatch("categories");
   const create = useCreate("categories");
+  const remove = useDelete("categories");
   const [editing, setEditing] = useState<CategoryDoc | null>(null);
+  const [deleting, setDeleting] = useState<CategoryDoc | null>(null);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
 
@@ -169,6 +171,14 @@ function CategoriesPage() {
                             <EyeOff className="size-4" />
                           )}
                         </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => setDeleting(c)}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -277,6 +287,34 @@ function CategoriesPage() {
               }}
             >
               Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir categoria</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja excluir a categoria <strong>{deleting?.name}</strong>?
+              Esta ação não pode ser desfeita e pode afetar os anúncios que a utilizam.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleting(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (deleting) {
+                  remove.mutate(deleting.id);
+                  setDeleting(null);
+                }
+              }}
+            >
+              Excluir permanentemente
             </Button>
           </DialogFooter>
         </DialogContent>

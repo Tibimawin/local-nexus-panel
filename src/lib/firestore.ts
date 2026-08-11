@@ -6,6 +6,7 @@ import {
   setDoc,
   updateDoc,
   addDoc,
+  deleteDoc,
   Timestamp,
 } from "firebase/firestore";
 import { getFirebase } from "./firebase";
@@ -24,6 +25,11 @@ export async function patchDoc(name: string, id: string, data: Record<string, un
 export async function createDoc(name: string, data: Record<string, unknown>) {
   const { db } = getFirebase();
   await addDoc(collection(db, name), data);
+}
+
+export async function deleteDocument(name: string, id: string) {
+  const { db } = getFirebase();
+  await deleteDoc(doc(db, name, id));
 }
 
 export function toDate(value: unknown): Date | null {
