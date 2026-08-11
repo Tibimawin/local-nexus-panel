@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { collection, onSnapshot } from "firebase/firestore";
 import { toast } from "sonner";
-import { fetchAll, patchDoc, createDoc } from "@/lib/firestore";
+import { fetchAll, patchDoc, createDoc, deleteDocument } from "@/lib/firestore";
 import { getFirebase } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
 
@@ -63,5 +63,17 @@ export function useCreate(name: string) {
       toast.success("Criado com sucesso");
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao criar"),
+  });
+}
+
+export function useDelete(name: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteDocument(name, id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["col", name] });
+      toast.success("Excluído com sucesso");
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha ao excluir"),
   });
 }
