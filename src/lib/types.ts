@@ -121,6 +121,14 @@ export type ReportDoc = {
   createdAt?: unknown;
 };
 
+export type PlanBenefits = {
+  verifiedBadge?: boolean;
+  highlightedSearch?: boolean;
+  unlimitedPhotos?: boolean;
+  prioritySupport?: boolean;
+  noAds?: boolean;
+};
+
 export type PlanDoc = {
   id: string;
   name?: string;
@@ -128,7 +136,7 @@ export type PlanDoc = {
   durationDays?: number;
   adsLimit?: number;
   photosLimit?: number;
-  benefits?: string[];
+  benefits?: PlanBenefits;
   isActive?: boolean;
   order?: number;
 };

@@ -1,13 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Layers, Pencil, Plus, Save, Image as ImageIcon } from "lucide-react";
+import { Layers, Pencil, Plus, Save, Image as ImageIcon, CheckCircle2, XCircle } from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, KpiCard } from "@/components/admin/ui-bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
@@ -19,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCollection, useCreate, usePatch } from "@/hooks/use-firestore";
 import { formatCurrency } from "@/lib/firestore";
-import type { PlanDoc } from "@/lib/types";
+import type { PlanDoc, PlanBenefits } from "@/lib/types";
 
 export const Route = createFileRoute("/planos")({
   ssr: false,
@@ -53,7 +52,7 @@ type Draft = {
   durationDays: string;
   adsLimit: string;
   photosLimit: string;
-  benefits: string;
+  benefits: PlanBenefits;
   isActive: boolean;
   order: string;
 };
@@ -64,7 +63,7 @@ const emptyDraft: Draft = {
   durationDays: "30",
   adsLimit: "1",
   photosLimit: "3",
-  benefits: "",
+  benefits: {},
   isActive: true,
   order: "1",
 };
@@ -76,11 +75,19 @@ function toDraft(p: PlanDoc): Draft {
     durationDays: String(p.durationDays ?? 30),
     adsLimit: String(p.adsLimit ?? 1),
     photosLimit: String(p.photosLimit ?? 3),
-    benefits: (p.benefits ?? []).join("\n"),
+    benefits: p.benefits ?? {},
     isActive: p.isActive !== false,
     order: String(p.order ?? 1),
   };
 }
+
+const BENEFIT_LABELS: Record<keyof PlanBenefits, string> = {
+  verifiedBadge: "Selo de Verificação",
+  highlightedSearch: "Destaque na busca",
+  unlimitedPhotos: "Fotos ilimitadas",
+  prioritySupport: "Suporte Prioritário",
+  noAds: "Sem anúncios externos",
+};
 
 function PlansPage() {
   const plans = useCollection<PlanDoc>("plans");
@@ -92,7 +99,14 @@ function PlansPage() {
 
   const list = [...(plans.data ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 
-  const set = (k: keyof Draft, v: string | boolean) => setDraft((d) => ({ ...d, [k]: v }));
+  const set = (k: keyof Draft, v: any) => setDraft((d) => ({ ...d, [k]: v }));
+  
+  const toggleBenefit = (k: keyof PlanBenefits) => {
+    setDraft(d => ({
+      ...d,
+      benefits: { ...d.benefits, [k]: !d.benefits[k] }
+    }));
+  };
 
   const payload = () => ({
     name: draft.name.trim(),
@@ -100,10 +114,7 @@ function PlansPage() {
     durationDays: Number(draft.durationDays) || 30,
     adsLimit: Number(draft.adsLimit) || 0,
     photosLimit: Number(draft.photosLimit) || 0,
-    benefits: draft.benefits
-      .split("\n")
-      .map((b) => b.trim())
-      .filter(Boolean),
+    benefits: draft.benefits,
     isActive: draft.isActive,
     order: Number(draft.order) || 1,
   });
@@ -192,11 +203,23 @@ function PlansPage() {
                     <p className="mt-3 text-xs text-muted-foreground">
                       Até {p.adsLimit ?? 0} anúncio(s) · {p.photosLimit ?? 0} foto(s) por anúncio
                     </p>
-                    <ul className="mt-3 flex-1 space-y-1 text-sm text-muted-foreground">
-                      {(p.benefits ?? []).map((b, i) => (
-                        <li key={i}>• {b}</li>
-                      ))}
-                    </ul>
+                    <div className="mt-3 flex-1 space-y-2">
+                      {Object.entries(BENEFIT_LABELS).map(([key, label]) => {
+                        const hasBenefit = p.benefits?.[key as keyof PlanBenefits];
+                        return (
+                          <div key={key} className="flex items-center gap-2 text-sm">
+                            {hasBenefit ? (
+                              <CheckCircle2 className="size-4 text-success" />
+                            ) : (
+                              <XCircle className="size-4 text-muted-foreground/30" />
+                            )}
+                            <span className={hasBenefit ? "text-foreground" : "text-muted-foreground/50"}>
+                              {label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                     <Button
                       variant="outline"
                       size="sm"
@@ -229,7 +252,7 @@ function PlansPage() {
           <DialogHeader>
             <DialogTitle>{editing ? "Editar plano" : "Novo plano"}</DialogTitle>
             <DialogDescription>
-              Os valores salvos aqui são usados pelo app mobile imediatamente.
+              Os benefícios selecionados são aplicados automaticamente ao perfil do anunciante.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -281,16 +304,25 @@ function PlansPage() {
                 />
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="pben">Benefícios (um por linha)</Label>
-              <Textarea
-                id="pben"
-                rows={5}
-                value={draft.benefits}
-                placeholder={"Selo de verificação\nDestaque na busca"}
-                onChange={(e) => set("benefits", e.target.value)}
-              />
+            
+            <div className="space-y-3">
+              <Label>Benefícios do Plano</Label>
+              <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-4">
+                {Object.entries(BENEFIT_LABELS).map(([key, label]) => (
+                  <div key={key} className="flex items-center justify-between">
+                    <Label htmlFor={`benefit-${key}`} className="cursor-pointer text-sm font-normal">
+                      {label}
+                    </Label>
+                    <Switch
+                      id={`benefit-${key}`}
+                      checked={!!draft.benefits[key as keyof PlanBenefits]}
+                      onCheckedChange={() => toggleBenefit(key as keyof PlanBenefits)}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="porder">Ordem de exibição</Label>
