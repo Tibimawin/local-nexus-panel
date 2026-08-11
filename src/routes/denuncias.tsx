@@ -46,7 +46,7 @@ function ReportsPage() {
   const advertisers = useCollection<AdvertiserDoc>("advertisers");
   const patchReport = usePatch("reports");
   const patchAd = usePatch("ads");
-  const [status, setStatus] = useState<"pending" | "reviewed" | "dismissed" | "all">("pending");
+  const [status, setStatus] = useState<ReportDoc["status"] | "all">("pending");
 
   const adById = useMemo(() => {
     const map = new Map<string, AdDoc>();
@@ -120,14 +120,15 @@ function ReportsPage() {
               <CardTitle>Denúncias dos usuários</CardTitle>
               <CardDescription>Coleção reports do Firestore, em tempo real</CardDescription>
             </div>
-            <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+            <Select value={status} onValueChange={(v) => setStatus(v as any)}>
               <SelectTrigger className="w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="pending">Pendentes</SelectItem>
-                <SelectItem value="reviewed">Banidas</SelectItem>
-                <SelectItem value="dismissed">Descartadas</SelectItem>
+                <SelectItem value="in_review">Em análise</SelectItem>
+                <SelectItem value="reviewed">Resolvidas</SelectItem>
+                <SelectItem value="dismissed">Rejeitadas</SelectItem>
                 <SelectItem value="all">Todas</SelectItem>
               </SelectContent>
             </Select>
@@ -216,22 +217,36 @@ function ReportsPage() {
                           {formatDate(r.createdAt)}
                         </span>
                       </div>
-                      {pending ? (
-                        <div className="flex flex-wrap gap-2">
-                          <Button variant="destructive" size="sm" onClick={() => banAd(r)}>
-                            <Trash2 className="size-4" /> Banir anúncio denunciado
+                      <div className="flex flex-wrap gap-2">
+                        {r.status !== "reviewed" && (
+                          <Button variant="success" size="sm" onClick={() => banAd(r)}>
+                            <Trash2 className="size-4" /> Banir anúncio (Resolver)
                           </Button>
+                        )}
+                        {r.status === "pending" && (
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() =>
+                              patchReport.mutate({ id: r.id, data: { status: "in_review" } })
+                            }
+                          >
+                            <Flag className="size-4" /> Em análise
+                          </Button>
+                        )}
+                        {r.status !== "dismissed" && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() =>
                               patchReport.mutate({ id: r.id, data: { status: "dismissed" } })
                             }
                           >
-                            <ShieldX className="size-4" /> Descartar denúncia
+                            <ShieldX className="size-4" /> Rejeitar
                           </Button>
-                        </div>
-                      ) : (
+                        )}
+                      </div>
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                           <Check className="size-3" /> Analisada
                         </span>

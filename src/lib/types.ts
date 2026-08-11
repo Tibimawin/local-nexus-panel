@@ -117,7 +117,7 @@ export type ReportDoc = {
   userAvatarUrl?: string;
   reason?: string;
   details?: string;
-  status?: "pending" | "reviewed" | "dismissed";
+  status?: "pending" | "in_review" | "reviewed" | "dismissed";
   createdAt?: unknown;
 };
 
