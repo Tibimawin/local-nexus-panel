@@ -767,7 +767,7 @@ function AdsPage() {
             <Button
               variant="brand"
               disabled={
-                !adDraft.title || !adDraft.advertiserId || !adDraft.categoryId || createAd.isPending || patch.isPending
+                !adDraft.title || !adDraft.advertiserId || !adDraft.categoryId || !adDraft.stateUf || !adDraft.city || !adDraft.stateName || createAd.isPending || patch.isPending
               }
               onClick={() => {
                 const finalAd = {
