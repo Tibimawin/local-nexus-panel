@@ -20,7 +20,7 @@ import {
   Loader2,
   Menu,
 } from "lucide-react";
-import logoAsset from "@/assets/logo.png.asset.json";
+
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/hooks/use-theme";
@@ -66,7 +66,7 @@ export function AdminLayout({
         )}
       >
         <div className="flex h-16 items-center gap-2 border-b border-white/10 px-5">
-          <img src={logoAsset.url} alt="AchouJá" className="size-9 object-contain" />
+          <img src="/logo.png" alt="AchouJá" className="size-9 object-contain" />
           <div className="leading-tight">
             <p className="text-sm font-semibold">AchouJá</p>
             <p className="text-xs opacity-60">Painel Admin</p>

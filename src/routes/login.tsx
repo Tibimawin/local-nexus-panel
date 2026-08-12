@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, LogIn, Megaphone, ShieldCheck } from "lucide-react";
-import logoAsset from "@/assets/logo.png.asset.json";
+
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,7 +57,7 @@ function LoginPage() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between bg-brand-navy p-12 text-brand-navy-foreground lg:flex">
         <div className="flex items-center gap-3">
-          <img src={logoAsset.url} alt="AchouJá" className="size-10 object-contain" />
+          <img src="/logo.png" alt="AchouJá" className="size-10 object-contain" />
           <span className="text-lg font-semibold">AchouJá</span>
         </div>
         <div>
