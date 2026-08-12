@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { 
   Bell, 
   Send, 
@@ -48,7 +48,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import type { NotificationDoc, NotificationTemplateDoc } from "@/lib/types";
+import type { NotificationDoc, NotificationTemplateDoc, UserDoc } from "@/lib/types";
 
 
 export const Route = createFileRoute("/notificacoes")({
@@ -120,6 +120,8 @@ const NOTIFICATION_TEMPLATES = [
 function NotificationsPage() {
   const notifications = useCollection<NotificationDoc>("notifications");
   const customTemplates = useCollection<NotificationTemplateDoc>("notification_templates");
+  const users = useCollection<UserDoc>("users");
+
   
   const createNotification = useCreate("notifications");
   const updateNotification = usePatch("notifications");
@@ -134,7 +136,10 @@ function NotificationsPage() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [type, setType] = useState<NonNullable<NotificationDoc["type"]>>("offer");
+  const [audience, setAudience] = useState<"all" | "individual">("all");
+  const [targetUserId, setTargetUserId] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // States for dynamic template application
@@ -202,8 +207,11 @@ function NotificationsPage() {
     setTitle("");
     setBody("");
     setType("offer");
+    setAudience("all");
+    setTargetUserId("");
     setEditingId(null);
   };
+
 
   const clearTemplateForm = () => {
     setTemplateName("");
@@ -217,7 +225,10 @@ function NotificationsPage() {
     setTitle(n.title ?? "");
     setBody(n.body ?? "");
     setType(n.type ?? "offer");
+    setAudience(n.audience as "all" | "individual" ?? "all");
+    setTargetUserId(n.targetUserId ?? "");
     setEditingId(n.id);
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -225,7 +236,10 @@ function NotificationsPage() {
     setTitle(n.title ?? "");
     setBody(n.body ?? "");
     setType(n.type ?? "offer");
+    setAudience(n.audience as "all" | "individual" ?? "all");
+    setTargetUserId(n.targetUserId ?? "");
     setEditingId(null);
+
     window.scrollTo({ top: 0, behavior: "smooth" });
     toast.info("Dados carregados para reenvio");
   };
@@ -292,7 +306,11 @@ function NotificationsPage() {
             title: title.trim(),
             body: body.trim(),
             type,
+            audience,
+            targetUserId: audience === "individual" ? targetUserId : null,
+            targetUserName: audience === "individual" ? users.data?.find(u => u.id === targetUserId)?.name : null,
           },
+
         },
         {
           onSuccess: () => {
@@ -307,8 +325,11 @@ function NotificationsPage() {
           title: title.trim(),
           body: body.trim(),
           type,
-          audience: "all",
+          audience,
+          targetUserId: audience === "individual" ? targetUserId : null,
+          targetUserName: audience === "individual" ? users.data?.find(u => u.id === targetUserId)?.name : null,
           sentBy: profile?.name ?? profile?.email ?? "admin",
+
           createdAt: new Date(),
         },
         {
@@ -423,27 +444,73 @@ function NotificationsPage() {
                       onChange={(e) => setBody(e.target.value)}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Tipo</Label>
-                    <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {TYPES.map((t) => (
-                          <SelectItem key={t.value} value={t.value}>
-                            {t.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label>Tipo</Label>
+                      <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {TYPES.map((t) => (
+                            <SelectItem key={t.value} value={t.value}>
+                              {t.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Público-alvo</Label>
+                      <Select value={audience} onValueChange={(v) => setAudience(v as typeof audience)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Todos os usuários</SelectItem>
+                          <SelectItem value="individual">Usuário específico</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
+
+                  {audience === "individual" && (
+                    <div className="space-y-2 animate-in fade-in slide-in-from-top-1">
+                      <Label htmlFor="targetUser">Selecionar Usuário</Label>
+                      <Select value={targetUserId} onValueChange={setTargetUserId}>
+                        <SelectTrigger id="targetUser">
+                          <SelectValue placeholder="Escolha um usuário..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {users.isLoading ? (
+                            <div className="p-2 text-center text-xs text-muted-foreground">Carregando usuários...</div>
+                          ) : users.data?.length === 0 ? (
+                            <div className="p-2 text-center text-xs text-muted-foreground">Nenhum usuário encontrado</div>
+                          ) : (
+                            users.data?.map((u) => (
+                              <SelectItem key={u.id} value={u.id}>
+                                {u.name || u.email || "Usuário sem nome"} ({u.email || "Sem e-mail"})
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
                   <Button
                     variant={editingId ? "default" : "brand"}
                     className="w-full"
-                    disabled={!title.trim() || !body.trim() || createNotification.isPending || updateNotification.isPending}
+                    disabled={
+                      !title.trim() || 
+                      !body.trim() || 
+                      (audience === "individual" && !targetUserId) ||
+                      createNotification.isPending || 
+                      updateNotification.isPending
+                    }
                     onClick={save}
                   >
+
                     {editingId ? <Edit className="size-4" /> : <Send className="size-4" />}
                     {editingId ? "Salvar Alterações" : "Enviar para todos os usuários"}
                   </Button>
@@ -474,9 +541,17 @@ function NotificationsPage() {
                           <p className="mt-1 text-sm text-muted-foreground">{n.body ?? "—"}</p>
                           <div className="mt-3 flex items-center justify-between">
                             <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <Megaphone className="size-3" /> {formatDate(n.createdAt)}
+                               <Megaphone className="size-3" /> {formatDate(n.createdAt)}
                               {n.sentBy ? ` · ${n.sentBy}` : ""}
+                              {n.audience === "individual" ? (
+                                <span className="ml-1 text-brand font-medium">
+                                  · Para: {n.targetUserName || n.targetUserId || "Usuário"}
+                                </span>
+                              ) : (
+                                " · Para: Todos"
+                              )}
                             </p>
+
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <Button
                                 variant="ghost"
