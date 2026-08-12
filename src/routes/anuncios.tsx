@@ -138,9 +138,17 @@ function AdsPage() {
     });
 
 
+  const [creating, setCreating] = useState(false);
+
   return (
     <AdminLayout title="Gestão de Anúncios" subtitle={`${filtered.length} anúncio(s) listado(s)`}>
+      <div className="mb-6 flex justify-end">
+        <Button variant="brand" onClick={() => setCreating(true)}>
+          <Plus className="mr-2 size-4" /> Novo Anúncio
+        </Button>
+      </div>
       <Card className="shadow-elevated">
+
         <CardContent className="space-y-4 p-4 lg:p-6">
           <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
             <div className="relative md:col-span-1">
