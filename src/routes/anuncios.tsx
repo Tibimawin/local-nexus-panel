@@ -786,6 +786,7 @@ function AdsPage() {
                         photos: [],
                         city: "",
                         stateUf: "",
+                        stateName: "",
                       });
                     }
                   });
@@ -803,6 +804,7 @@ function AdsPage() {
                         photos: [],
                         city: "",
                         stateUf: "",
+                        stateName: "",
                       });
                     },
                   });
