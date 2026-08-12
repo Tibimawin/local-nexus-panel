@@ -53,7 +53,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCollection, usePatch } from "@/hooks/use-firestore";
+import { useCollection, useCreate, usePatch } from "@/hooks/use-firestore";
 import { useReachConfig } from "@/hooks/use-reach-config";
 import { formatCurrency, formatDate } from "@/lib/firestore";
 import type { AdDoc, AdvertiserDoc, CategoryDoc } from "@/lib/types";
@@ -565,7 +565,8 @@ function AdsPage() {
               <div className="space-y-2">
                 <Label>Anunciante</Label>
                 <Select
-                  value={adDraft.advertiserId}
+                  value={adDraft.advertiserId || ""}
+
                   onValueChange={(val) => {
                     const adv = advertisersCol.data?.find((a) => a.id === val);
                     setAdDraft((prev) => ({
@@ -590,7 +591,8 @@ function AdsPage() {
               <div className="space-y-2">
                 <Label>Categoria</Label>
                 <Select
-                  value={adDraft.categoryId}
+                  value={adDraft.categoryId || ""}
+
                   onValueChange={(val) => {
                     const cat = categoriesCol.data?.find((c) => c.id === val);
                     setAdDraft((prev) => ({
@@ -619,7 +621,8 @@ function AdsPage() {
               <div className="space-y-2">
                 <Label>Subcategoria</Label>
                 <Select
-                  value={adDraft.subcategory}
+                  value={adDraft.subcategory || ""}
+
                   onValueChange={(val) => setAdDraft((prev) => ({ ...prev, subcategory: val }))}
                 >
                   <SelectTrigger>
@@ -680,11 +683,12 @@ function AdsPage() {
                     className="size-4 rounded border-gray-300"
                     checked={adDraft.isQuoteOnly}
                     onChange={(e) =>
-                      setAdDraft((prev) => ({
-                        ...prev,
-                        isQuoteOnly: e.target.checked,
-                        price: e.target.checked ? 0 : prev.price,
-                      }))
+                    setAdDraft((prev) => ({
+                      ...prev,
+                      isQuoteOnly: e.target.checked,
+                      price: e.target.checked ? 0 : (prev.price || 0),
+                    }))
+
                     }
                   />
                   <span className="text-sm">Somente Orçamento</span>
