@@ -131,12 +131,6 @@ function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            Não conectado ao Firebase?{" "}
-            <a className="text-primary underline" href="/configuracoes">
-              Configurar credenciais
-            </a>
-          </p>
         </div>
       </div>
     </div>
