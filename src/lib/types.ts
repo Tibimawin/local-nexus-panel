@@ -155,3 +155,14 @@ export type NotificationDoc = {
   sentBy?: string;
   createdAt?: unknown;
 };
+
+export type NotificationTemplateDoc = {
+  id: string;
+  name?: string;
+  title?: string;
+  body?: string;
+  type?: "alert" | "offer" | "update";
+  variables?: string[];
+  createdAt?: unknown;
+};
+

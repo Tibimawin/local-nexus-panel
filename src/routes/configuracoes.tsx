@@ -182,7 +182,9 @@ function SettingsPage() {
               "reports",
               "settings",
               "notifications",
+              "notification_templates",
             ].map((c) => (
+
               <div key={c} className="rounded-lg border border-border bg-muted/40 px-3 py-2">
                 <code className="text-foreground">{c}</code>
               </div>
