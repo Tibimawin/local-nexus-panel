@@ -14,7 +14,10 @@ import {
   ShieldAlert,
   Flag,
   Plus,
+  Edit,
 } from "lucide-react";
+import { ImageUploader } from "@/components/admin/ImageUploader";
+import { LocationSelectors } from "@/components/admin/LocationSelectors";
 
 
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
@@ -110,12 +113,16 @@ function AdsPage() {
   const [viewing, setViewing] = useState<AdDoc | null>(null);
   const [penalizing, setPenalizing] = useState<AdDoc | null>(null);
   const [sort, setSort] = useState("recentes");
+  const [editing, setEditing] = useState<AdDoc | null>(null);
   const [adDraft, setAdDraft] = useState<Partial<AdDoc>>({
     status: "ativo",
     promotionTier: "normal",
     isPromoted: false,
     price: 0,
     isQuoteOnly: false,
+    photos: [],
+    city: "",
+    stateUf: "",
   });
 
 
@@ -301,6 +308,14 @@ function AdsPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setAdDraft(ad);
+                                setEditing(ad);
+                              }}
+                            >
+                              <Edit className="size-4" /> Editar anúncio
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => save(ad, { status: "ativo" })}>
                               <Check className="size-4" /> Aprovar anúncio
                             </DropdownMenuItem>
@@ -552,12 +567,27 @@ function AdsPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={creating} onOpenChange={setCreating}>
+      <Dialog open={creating || !!editing} onOpenChange={(o) => {
+        setCreating(o);
+        if (!o) {
+          setEditing(null);
+          setAdDraft({
+            status: "ativo",
+            promotionTier: "normal",
+            isPromoted: false,
+            price: 0,
+            isQuoteOnly: false,
+            photos: [],
+            city: "",
+            stateUf: "",
+          });
+        }
+      }}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Criar Novo Anúncio</DialogTitle>
+            <DialogTitle>{editing ? "Editar Anúncio" : "Criar Novo Anúncio"}</DialogTitle>
             <DialogDescription>
-              O anúncio será criado e vinculado a um anunciante existente.
+              {editing ? "Atualize as informações do anúncio selecionado." : "O anúncio será criado e vinculado a um anunciante existente."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -696,28 +726,18 @@ function AdsPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="create-uf">Estado (UF)</Label>
-                <Input
-                  id="create-uf"
-                  value={adDraft.stateUf || ""}
-                  onChange={(e) =>
-                    setAdDraft((prev) => ({ ...prev, stateUf: e.target.value.toUpperCase() }))
-                  }
-                  placeholder="SP"
-                  maxLength={2}
-                />
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="create-city">Cidade</Label>
-                <Input
-                  id="create-city"
-                  value={adDraft.city || ""}
-                  onChange={(e) => setAdDraft((prev) => ({ ...prev, city: e.target.value }))}
-                  placeholder="Nome da cidade"
-                />
-              </div>
+            <LocationSelectors
+              uf={adDraft.stateUf || ""}
+              city={adDraft.city || ""}
+              onChange={(loc) => setAdDraft((prev) => ({ ...prev, uf: loc.uf, city: loc.city, stateUf: loc.uf, stateName: loc.stateName }))}
+            />
+
+            <div className="space-y-2">
+              <Label>Imagens do Anúncio</Label>
+              <ImageUploader
+                images={adDraft.photos || []}
+                onChange={(urls) => setAdDraft((prev) => ({ ...prev, photos: urls }))}
+              />
             </div>
 
             <div className="space-y-2">
@@ -737,40 +757,64 @@ function AdsPage() {
             <Button
               variant="brand"
               disabled={
-                !adDraft.title || !adDraft.advertiserId || !adDraft.categoryId || createAd.isPending
+                !adDraft.title || !adDraft.advertiserId || !adDraft.categoryId || createAd.isPending || patch.isPending
               }
               onClick={() => {
                 const finalAd = {
                   ...adDraft,
-                  createdAt: new Date(),
-                  viewsCount: 0,
-                  whatsappClicksCount: 0,
-                  reportsCount: 0,
-                  boostPoints: 0,
-                  penaltyFlags: [],
+                  viewsCount: adDraft.viewsCount || 0,
+                  whatsappClicksCount: adDraft.whatsappClicksCount || 0,
+                  reportsCount: adDraft.reportsCount || 0,
+                  boostPoints: adDraft.boostPoints || 0,
+                  penaltyFlags: adDraft.penaltyFlags || [],
                 } as any;
                 
                 finalAd.reachScore = computeReach(finalAd, config);
                 
-                createAd.mutate(finalAd, {
-                  onSuccess: () => {
-                    setCreating(false);
-                    setAdDraft({
-                      status: "ativo",
-                      promotionTier: "normal",
-                      isPromoted: false,
-                      price: 0,
-                      isQuoteOnly: false,
-                    });
-                  },
-                });
+                if (editing) {
+                  patch.mutate({ id: editing.id, data: finalAd }, {
+                    onSuccess: () => {
+                      setCreating(false);
+                      setEditing(null);
+                      setAdDraft({
+                        status: "ativo",
+                        promotionTier: "normal",
+                        isPromoted: false,
+                        price: 0,
+                        isQuoteOnly: false,
+                        photos: [],
+                        city: "",
+                        stateUf: "",
+                      });
+                    }
+                  });
+                } else {
+                  finalAd.createdAt = new Date();
+                  createAd.mutate(finalAd, {
+                    onSuccess: () => {
+                      setCreating(false);
+                      setAdDraft({
+                        status: "ativo",
+                        promotionTier: "normal",
+                        isPromoted: false,
+                        price: 0,
+                        isQuoteOnly: false,
+                        photos: [],
+                        city: "",
+                        stateUf: "",
+                      });
+                    },
+                  });
+                }
               }}
             >
-              Criar Anúncio
+              {editing ? "Salvar Alterações" : "Criar Anúncio"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+
     </AdminLayout>
 
 

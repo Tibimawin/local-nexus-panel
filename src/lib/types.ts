@@ -45,7 +45,7 @@ export type AdDoc = {
   isQuoteOnly?: boolean;
   city?: string;
   stateUf?: string;
-  stateName?: string;
+  stateName?: string | undefined;
   neighborhood?: string;
   whatsapp?: string;
   photos?: string[];
