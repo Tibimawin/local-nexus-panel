@@ -729,7 +729,7 @@ function AdsPage() {
             <LocationSelectors
               uf={adDraft.stateUf || ""}
               city={adDraft.city || ""}
-              onChange={(loc) => setAdDraft((prev) => ({ ...prev, ...loc }))}
+              onChange={(loc) => setAdDraft((prev) => ({ ...prev, uf: loc.uf, city: loc.city, stateUf: loc.uf, stateName: loc.stateName }))}
             />
 
             <div className="space-y-2">
