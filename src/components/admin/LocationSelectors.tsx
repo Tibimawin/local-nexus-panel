@@ -12,7 +12,7 @@ import { BR_STATES, getCitiesByState } from "@/lib/br-locations";
 interface LocationSelectorsProps {
   uf: string;
   city: string;
-  onChange: (data: { uf: string; city: string; stateName?: string | undefined }) => void;
+  onChange: (data: { uf: string; city: string; stateName?: string }) => void;
 }
 
 export function LocationSelectors({ uf, city, onChange }: LocationSelectorsProps) {
