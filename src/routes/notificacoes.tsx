@@ -48,7 +48,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import type { NotificationDoc, NotificationTemplateDoc } from "@/lib/types";
+import type { NotificationDoc, NotificationTemplateDoc, UserDoc } from "@/lib/types";
 
 
 export const Route = createFileRoute("/notificacoes")({
