@@ -1,6 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Bell, Send, Megaphone, Sparkles, RefreshCw } from "lucide-react";
+import { 
+  Bell, 
+  Send, 
+  Megaphone, 
+  Sparkles, 
+  RefreshCw, 
+  Edit, 
+  Trash2, 
+  Copy, 
+  Layout, 
+  CheckCircle2, 
+  AlertTriangle, 
+  X
+} from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, KpiCard } from "@/components/admin/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -15,9 +28,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCollection, useCreate } from "@/hooks/use-firestore";
+import { useCollection, useCreate, usePatch, useDelete } from "@/hooks/use-firestore";
 import { formatDate, toDate } from "@/lib/firestore";
 import { useAuth } from "@/lib/auth-context";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 import type { NotificationDoc } from "@/lib/types";
 
 export const Route = createFileRoute("/notificacoes")({
@@ -55,36 +80,140 @@ const TYPE_META: Record<string, { label: string; className: string }> = {
   update: { label: "Atualização", className: "bg-success/15 text-success" },
 };
 
+const NOTIFICATION_TEMPLATES = [
+  {
+    id: "welcome",
+    label: "Boas-vindas",
+    title: "Bem-vindo ao Classificados Locais! 👋",
+    body: "Estamos felizes em ter você aqui. Explore as melhores ofertas da sua região agora mesmo!",
+    type: "update" as const,
+    icon: <Sparkles className="size-3" />,
+  },
+  {
+    id: "promo",
+    label: "Promoção Premium",
+    title: "🔥 30% OFF no Plano Premium!",
+    body: "Destaque seus anúncios e venda mais rápido. Desconto válido apenas para este final de semana!",
+    type: "offer" as const,
+    icon: <Megaphone className="size-3" />,
+  },
+  {
+    id: "maintenance",
+    label: "Manutenção",
+    title: "Aviso de Manutenção Programada 🛠️",
+    body: "O aplicativo passará por uma breve manutenção hoje às 23h. Agradecemos a compreensão.",
+    type: "alert" as const,
+    icon: <AlertTriangle className="size-3" />,
+  },
+  {
+    id: "verification",
+    label: "Selo de Verificação",
+    title: "Ganhe mais confiança com o Selo de Verificação! ✅",
+    body: "Anunciantes verificados vendem até 3x mais. Solicite o seu agora no perfil.",
+    type: "update" as const,
+    icon: <CheckCircle2 className="size-3" />,
+  },
+];
+
 function NotificationsPage() {
   const notifications = useCollection<NotificationDoc>("notifications");
   const create = useCreate("notifications");
+  const update = usePatch("notifications");
+  const remove = useDelete("notifications");
   const { profile } = useAuth();
+
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [type, setType] = useState<NonNullable<NotificationDoc["type"]>>("offer");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const list = [...(notifications.data ?? [])].sort(
     (a, b) => (toDate(b.createdAt)?.getTime() ?? 0) - (toDate(a.createdAt)?.getTime() ?? 0),
   );
 
-  const send = () => {
-    create.mutate(
-      {
-        title: title.trim(),
-        body: body.trim(),
-        type,
-        audience: "all",
-        sentBy: profile?.name ?? profile?.email ?? "admin",
-        createdAt: new Date(),
-      },
-      {
-        onSuccess: () => {
-          setTitle("");
-          setBody("");
-        },
-      },
-    );
+  const applyTemplate = (tpl: (typeof NOTIFICATION_TEMPLATES)[0]) => {
+    setTitle(tpl.title);
+    setBody(tpl.body);
+    setType(tpl.type);
+    setEditingId(null);
+    toast.success(`Modelo "${tpl.label}" aplicado!`);
   };
+
+  const clearForm = () => {
+    setTitle("");
+    setBody("");
+    setType("offer");
+    setEditingId(null);
+  };
+
+  const handleEdit = (n: NotificationDoc) => {
+    setTitle(n.title ?? "");
+    setBody(n.body ?? "");
+    setType(n.type ?? "offer");
+    setEditingId(n.id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleResend = (n: NotificationDoc) => {
+    setTitle(n.title ?? "");
+    setBody(n.body ?? "");
+    setType(n.type ?? "offer");
+    setEditingId(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    toast.info("Dados carregados para reenvio");
+  };
+
+  const handleDelete = () => {
+    if (!deletingId) return;
+    remove.mutate(deletingId, {
+      onSuccess: () => {
+        setDeletingId(null);
+        toast.success("Notificação excluída com sucesso");
+      },
+    });
+  };
+
+  const save = () => {
+    if (editingId) {
+      update.mutate(
+        {
+          id: editingId,
+          data: {
+            title: title.trim(),
+            body: body.trim(),
+            type,
+          },
+        },
+
+
+        {
+          onSuccess: () => {
+            clearForm();
+            toast.success("Notificação atualizada!");
+          },
+        },
+      );
+    } else {
+      create.mutate(
+        {
+          title: title.trim(),
+          body: body.trim(),
+          type,
+          audience: "all",
+          sentBy: profile?.name ?? profile?.email ?? "admin",
+          createdAt: new Date(),
+        },
+        {
+          onSuccess: () => {
+            clearForm();
+            toast.success("Notificação enviada!");
+          },
+        },
+      );
+    }
+  };
+
 
   return (
     <AdminLayout
@@ -114,15 +243,47 @@ function NotificationsPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card className="shadow-elevated">
+          <Card className="shadow-elevated relative">
+            {editingId && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-2 right-2 text-muted-foreground hover:text-foreground"
+                onClick={clearForm}
+              >
+                <X className="size-4" />
+              </Button>
+            )}
             <CardHeader>
-              <CardTitle>Nova notificação global</CardTitle>
+              <CardTitle>{editingId ? "Editar Notificação" : "Nova notificação global"}</CardTitle>
               <CardDescription>
-                O registro é salvo na coleção notifications e exibido no app.
+                {editingId 
+                  ? "Atualize o conteúdo da notificação selecionada."
+                  : "O registro é salvo na coleção notifications e exibido no app."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Layout className="size-4" /> Modelos Rápidos
+                </Label>
+                <div className="flex flex-wrap gap-2">
+                  {NOTIFICATION_TEMPLATES.map((tpl) => (
+                    <Button
+                      key={tpl.id}
+                      variant="outline"
+                      size="sm"
+                      className="text-xs h-8 gap-1.5"
+                      onClick={() => applyTemplate(tpl)}
+                    >
+                      {tpl.icon}
+                      {tpl.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2">
                 <Label htmlFor="ntitle">Título</Label>
                 <Input
                   id="ntitle"
@@ -157,15 +318,17 @@ function NotificationsPage() {
                 </Select>
               </div>
               <Button
-                variant="brand"
+                variant={editingId ? "default" : "brand"}
                 className="w-full"
-                disabled={!title.trim() || !body.trim() || create.isPending}
-                onClick={send}
+                disabled={!title.trim() || !body.trim() || create.isPending || update.isPending}
+                onClick={save}
               >
-                <Send className="size-4" /> Enviar para todos os usuários
+                {editingId ? <Edit className="size-4" /> : <Send className="size-4" />}
+                {editingId ? "Salvar Alterações" : "Enviar para todos os usuários"}
               </Button>
             </CardContent>
           </Card>
+
 
           <Card className="shadow-elevated">
             <CardHeader>
@@ -179,9 +342,9 @@ function NotificationsPage() {
                 list.slice(0, 20).map((n) => {
                   const meta = TYPE_META[n.type ?? "alert"] ?? TYPE_META["alert"]!;
                   return (
-                    <div key={n.id} className="rounded-xl border border-border bg-muted/20 p-4">
+                    <div key={n.id} className="group rounded-xl border border-border bg-muted/20 p-4 relative">
                       <div className="flex items-start justify-between gap-3">
-                        <p className="font-medium text-foreground">{n.title ?? "—"}</p>
+                        <p className="font-medium text-foreground pr-16">{n.title ?? "—"}</p>
                         <span
                           className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs ${meta.className}`}
                         >
@@ -189,10 +352,41 @@ function NotificationsPage() {
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">{n.body ?? "—"}</p>
-                      <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                        <Megaphone className="size-3" /> {formatDate(n.createdAt)}
-                        {n.sentBy ? ` · ${n.sentBy}` : ""}
-                      </p>
+                      <div className="mt-3 flex items-center justify-between">
+                        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Megaphone className="size-3" /> {formatDate(n.createdAt)}
+                          {n.sentBy ? ` · ${n.sentBy}` : ""}
+                        </p>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7 text-muted-foreground hover:text-primary"
+                            title="Reenviar (copiar dados)"
+                            onClick={() => handleResend(n)}
+                          >
+                            <Copy className="size-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7 text-muted-foreground hover:text-foreground"
+                            title="Editar"
+                            onClick={() => handleEdit(n)}
+                          >
+                            <Edit className="size-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7 text-muted-foreground hover:text-destructive"
+                            title="Excluir"
+                            onClick={() => setDeletingId(n.id)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   );
                 })
@@ -201,6 +395,27 @@ function NotificationsPage() {
           </Card>
         </div>
       </div>
+
+      <AlertDialog open={!!deletingId} onOpenChange={(open) => !open && setDeletingId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir notificação?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. A notificação será removida permanentemente do histórico do painel.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminLayout>
   );
 }
+
