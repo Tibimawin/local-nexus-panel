@@ -44,13 +44,13 @@ export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Dashboard | Painel Classificados Locais" },
+      { title: "Dashboard | Painel AchouJá" },
       {
         name: "description",
         content:
-          "Visão geral de usuários, anúncios, receita e verificações pendentes da plataforma Classificados Locais.",
+          "Visão geral de usuários, anúncios, receita e verificações pendentes da plataforma AchouJá.",
       },
-      { property: "og:title", content: "Dashboard | Painel Classificados Locais" },
+      { property: "og:title", content: "Dashboard | Painel AchouJá" },
       {
         property: "og:description",
         content: "Métricas e gráficos da plataforma de classificados.",
@@ -134,7 +134,7 @@ function DashboardPage() {
     .slice(0, 5);
 
   return (
-    <AdminLayout title="Dashboard" subtitle="Visão geral da plataforma Classificados Locais">
+    <AdminLayout title="Dashboard" subtitle="Visão geral da plataforma AchouJá">
       <div className="space-y-6">
         <PendingAdsPanel />
 

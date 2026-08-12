@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, LogIn, Megaphone, ShieldCheck } from "lucide-react";
+import logoAsset from "@/assets/logo.png.asset.json";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +12,12 @@ export const Route = createFileRoute("/login")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Login Administrativo | Classificados Locais" },
+      { title: "Login Administrativo | AchouJá" },
       {
         name: "description",
-        content: "Acesso restrito a administradores da plataforma Classificados Locais.",
+        content: "Acesso restrito a administradores da plataforma AchouJá.",
       },
-      { property: "og:title", content: "Login Administrativo | Classificados Locais" },
+      { property: "og:title", content: "Login Administrativo | AchouJá" },
       { property: "og:description", content: "Acesso restrito a administradores." },
     ],
   }),
@@ -56,10 +57,8 @@ function LoginPage() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between bg-brand-navy p-12 text-brand-navy-foreground lg:flex">
         <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-xl bg-primary">
-            <Megaphone className="size-5 text-primary-foreground" />
-          </div>
-          <span className="text-lg font-semibold">Classificados Locais</span>
+          <img src={logoAsset.url} alt="AchouJá" className="size-10 object-contain" />
+          <span className="text-lg font-semibold">AchouJá</span>
         </div>
         <div>
           <h2 className="max-w-sm text-3xl font-bold leading-tight">
