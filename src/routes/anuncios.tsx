@@ -13,7 +13,9 @@ import {
   Rocket,
   ShieldAlert,
   Flag,
+  Plus,
 } from "lucide-react";
+
 
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, StatusBadge } from "@/components/admin/ui-bits";
@@ -54,7 +56,7 @@ import {
 import { useCollection, usePatch } from "@/hooks/use-firestore";
 import { useReachConfig } from "@/hooks/use-reach-config";
 import { formatCurrency, formatDate } from "@/lib/firestore";
-import type { AdDoc } from "@/lib/types";
+import type { AdDoc, AdvertiserDoc, CategoryDoc } from "@/lib/types";
 import {
   PENALTY_FLAGS,
   PENALTY_LABEL,
@@ -93,7 +95,11 @@ const STATUSES = ["ativo", "aguardando_aprovacao", "pausado", "rejeitado", "excl
 
 function AdsPage() {
   const { data, isLoading } = useCollection<AdDoc>("ads");
+  const categoriesCol = useCollection<CategoryDoc>("categories");
+  const advertisersCol = useCollection<AdvertiserDoc>("advertisers");
   const patch = usePatch("ads");
+  const createAd = useCreate("ads");
+
   const { config } = useReachConfig();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
@@ -104,6 +110,14 @@ function AdsPage() {
   const [viewing, setViewing] = useState<AdDoc | null>(null);
   const [penalizing, setPenalizing] = useState<AdDoc | null>(null);
   const [sort, setSort] = useState("recentes");
+  const [adDraft, setAdDraft] = useState<Partial<AdDoc>>({
+    status: "ativo",
+    promotionTier: "normal",
+    isPromoted: false,
+    price: 0,
+    isQuoteOnly: false,
+  });
+
 
   /** Salva a alteração e recalcula a pontuação de alcance do anúncio. */
   const save = (ad: AdDoc, data: Record<string, unknown>) =>
@@ -537,7 +551,224 @@ function AdsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Criar Novo Anúncio</DialogTitle>
+            <DialogDescription>
+              O anúncio será criado e vinculado a um anunciante existente.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Anunciante</Label>
+                <Select
+                  value={adDraft.advertiserId}
+                  onValueChange={(val) => {
+                    const adv = advertisersCol.data?.find((a) => a.id === val);
+                    setAdDraft((prev) => ({
+                      ...prev,
+                      advertiserId: val,
+                      advertiserName: adv?.professionalName || adv?.companyName || "Anunciante",
+                    }));
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o anunciante..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {advertisersCol.data?.map((adv) => (
+                      <SelectItem key={adv.id} value={adv.id}>
+                        {adv.professionalName || adv.companyName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Categoria</Label>
+                <Select
+                  value={adDraft.categoryId}
+                  onValueChange={(val) => {
+                    const cat = categoriesCol.data?.find((c) => c.id === val);
+                    setAdDraft((prev) => ({
+                      ...prev,
+                      categoryId: val,
+                      categoryName: cat?.name || "Categoria",
+                      subcategory: "",
+                    }));
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a categoria..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categoriesCol.data?.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {adDraft.categoryId && (
+              <div className="space-y-2">
+                <Label>Subcategoria</Label>
+                <Select
+                  value={adDraft.subcategory}
+                  onValueChange={(val) => setAdDraft((prev) => ({ ...prev, subcategory: val }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a subcategoria..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categoriesCol.data
+                      ?.find((c) => c.id === adDraft.categoryId)
+                      ?.subcategories?.map((sub) => (
+                        <SelectItem key={sub} value={sub}>
+                          {sub}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="create-title">Título do Anúncio</Label>
+              <Input
+                id="create-title"
+                value={adDraft.title || ""}
+                onChange={(e) => setAdDraft((prev) => ({ ...prev, title: e.target.value }))}
+                placeholder="Ex: Reforma de Sofás em Geral"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="create-description">Descrição</Label>
+              <Textarea
+                id="create-description"
+                rows={4}
+                value={adDraft.description || ""}
+                onChange={(e) => setAdDraft((prev) => ({ ...prev, description: e.target.value }))}
+                placeholder="Descreva os serviços ou produtos oferecidos..."
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="create-price">Preço (Opcional)</Label>
+                <Input
+                  id="create-price"
+                  type="number"
+                  value={adDraft.price || ""}
+                  onChange={(e) =>
+                    setAdDraft((prev) => ({ ...prev, price: Number(e.target.value) }))
+                  }
+                  placeholder="0.00"
+                  disabled={adDraft.isQuoteOnly}
+                />
+              </div>
+              <div className="flex items-end pb-2">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="size-4 rounded border-gray-300"
+                    checked={adDraft.isQuoteOnly}
+                    onChange={(e) =>
+                      setAdDraft((prev) => ({
+                        ...prev,
+                        isQuoteOnly: e.target.checked,
+                        price: e.target.checked ? 0 : prev.price,
+                      }))
+                    }
+                  />
+                  <span className="text-sm">Somente Orçamento</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="create-uf">Estado (UF)</Label>
+                <Input
+                  id="create-uf"
+                  value={adDraft.stateUf || ""}
+                  onChange={(e) =>
+                    setAdDraft((prev) => ({ ...prev, stateUf: e.target.value.toUpperCase() }))
+                  }
+                  placeholder="SP"
+                  maxLength={2}
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="create-city">Cidade</Label>
+                <Input
+                  id="create-city"
+                  value={adDraft.city || ""}
+                  onChange={(e) => setAdDraft((prev) => ({ ...prev, city: e.target.value }))}
+                  placeholder="Nome da cidade"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="create-whatsapp">WhatsApp de Contato</Label>
+              <Input
+                id="create-whatsapp"
+                value={adDraft.whatsapp || ""}
+                onChange={(e) => setAdDraft((prev) => ({ ...prev, whatsapp: e.target.value }))}
+                placeholder="11999999999"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreating(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="brand"
+              disabled={
+                !adDraft.title || !adDraft.advertiserId || !adDraft.categoryId || createAd.isPending
+              }
+              onClick={() => {
+                const finalAd = {
+                  ...adDraft,
+                  createdAt: new Date(),
+                  viewsCount: 0,
+                  whatsappClicksCount: 0,
+                  reportsCount: 0,
+                  boostPoints: 0,
+                  penaltyFlags: [],
+                } as any;
+                
+                finalAd.reachScore = computeReach(finalAd, config);
+                
+                createAd.mutate(finalAd, {
+                  onSuccess: () => {
+                    setCreating(false);
+                    setAdDraft({
+                      status: "ativo",
+                      promotionTier: "normal",
+                      isPromoted: false,
+                      price: 0,
+                      isQuoteOnly: false,
+                    });
+                  },
+                });
+              }}
+            >
+              Criar Anúncio
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
+
 
   );
 }
