@@ -62,7 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const { auth, db } = getFirebase();
-      await setPersistence(auth, browserLocalPersistence).catch(() => undefined);
+      // Omit setPersistence as it often triggers IndexDB errors in restricted environments
+      // await setPersistence(auth, browserLocalPersistence).catch(() => undefined);
       unsubAuth = onAuthStateChanged(auth, (u) => {
         setUser(u);
         unsubProfile?.();
