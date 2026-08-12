@@ -37,6 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserDoc | null>(null);
+  const [minLoadingComplete, setMinLoadingComplete] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMinLoadingComplete(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let unsubAuth: (() => void) | undefined;
@@ -115,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, configured, user, profile]);
 
-  if (!ready) {
+  if (!ready || !minLoadingComplete) {
     return (
       <div className="fixed inset-0 flex flex-col items-center justify-center bg-background z-50 animate-in fade-in duration-500">
         <div className="relative flex flex-col items-center gap-6">
