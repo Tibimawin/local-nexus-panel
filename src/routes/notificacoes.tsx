@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { 
   Bell, 
   Send, 
@@ -12,7 +12,11 @@ import {
   Layout, 
   CheckCircle2, 
   AlertTriangle, 
-  X
+  X,
+  Plus,
+  Settings2,
+  Variable,
+  Eye
 } from "lucide-react";
 import { AdminGuard, AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, KpiCard } from "@/components/admin/ui-bits";
@@ -42,8 +46,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import type { NotificationDoc, NotificationTemplateDoc } from "@/lib/types";
 
-import type { NotificationDoc } from "@/lib/types";
 
 export const Route = createFileRoute("/notificacoes")({
   ssr: false,
