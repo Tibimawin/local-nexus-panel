@@ -186,6 +186,7 @@ function NotificationsPage() {
           },
         },
 
+
         {
           onSuccess: () => {
             clearForm();
