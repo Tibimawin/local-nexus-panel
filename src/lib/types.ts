@@ -151,7 +151,10 @@ export type NotificationDoc = {
   title?: string;
   body?: string;
   type?: "alert" | "offer" | "update";
-  audience?: string;
+  audience?: "all" | "individual";
+  targetUserId?: string;
+  targetUserName?: string;
+
   sentBy?: string;
   createdAt?: unknown;
 };
