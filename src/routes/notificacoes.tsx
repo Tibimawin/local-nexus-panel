@@ -91,35 +91,31 @@ const NOTIFICATION_TEMPLATES = [
     id: "welcome",
     label: "Boas-vindas",
     title: "Bem-vindo ao Classificados Locais! 👋",
-    body: "Estamos felizes em ter você aqui. Explore as melhores ofertas da sua região agora mesmo!",
+    body: "Estamos felizes em ter você aqui, {nome}. Explore as melhores ofertas da sua região agora mesmo!",
     type: "update" as const,
     icon: <Sparkles className="size-3" />,
+    variables: ["nome"],
   },
   {
     id: "promo",
     label: "Promoção Premium",
-    title: "🔥 30% OFF no Plano Premium!",
-    body: "Destaque seus anúncios e venda mais rápido. Desconto válido apenas para este final de semana!",
+    title: "🔥 {oferta} OFF no Plano Premium!",
+    body: "Destaque seus anúncios e venda mais rápido. Desconto válido apenas para este final de semana! Veja em {link}",
     type: "offer" as const,
     icon: <Megaphone className="size-3" />,
+    variables: ["oferta", "link"],
   },
   {
     id: "maintenance",
     label: "Manutenção",
     title: "Aviso de Manutenção Programada 🛠️",
-    body: "O aplicativo passará por uma breve manutenção hoje às 23h. Agradecemos a compreensão.",
+    body: "O aplicativo passará por uma breve manutenção hoje às {hora}. Agradecemos a compreensão.",
     type: "alert" as const,
     icon: <AlertTriangle className="size-3" />,
-  },
-  {
-    id: "verification",
-    label: "Selo de Verificação",
-    title: "Ganhe mais confiança com o Selo de Verificação! ✅",
-    body: "Anunciantes verificados vendem até 3x mais. Solicite o seu agora no perfil.",
-    type: "update" as const,
-    icon: <CheckCircle2 className="size-3" />,
+    variables: ["hora"],
   },
 ];
+
 
 function NotificationsPage() {
   const notifications = useCollection<NotificationDoc>("notifications");
