@@ -28,7 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCollection, useCreate, useUpdate, useDelete } from "@/hooks/use-firestore";
+import { useCollection, useCreate, usePatch, useDelete } from "@/hooks/use-firestore";
 import { formatDate, toDate } from "@/lib/firestore";
 import { useAuth } from "@/lib/auth-context";
 import { toast } from "sonner";
@@ -118,7 +118,7 @@ const NOTIFICATION_TEMPLATES = [
 function NotificationsPage() {
   const notifications = useCollection<NotificationDoc>("notifications");
   const create = useCreate("notifications");
-  const update = useUpdate("notifications");
+  const update = usePatch("notifications");
   const remove = useDelete("notifications");
   const { profile } = useAuth();
 
@@ -179,10 +179,13 @@ function NotificationsPage() {
       update.mutate(
         {
           id: editingId,
-          title: title.trim(),
-          body: body.trim(),
-          type,
+          data: {
+            title: title.trim(),
+            body: body.trim(),
+            type,
+          },
         },
+
         {
           onSuccess: () => {
             clearForm();
