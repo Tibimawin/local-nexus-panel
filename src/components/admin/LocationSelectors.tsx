@@ -12,7 +12,7 @@ import { BR_STATES, getCitiesByState } from "@/lib/br-locations";
 interface LocationSelectorsProps {
   uf: string;
   city: string;
-  onChange: (data: { uf: string; city: string; stateName?: string | undefined }) => void;
+  onChange: (data: { uf: string; city: string; stateName?: string }) => void;
 }
 
 export function LocationSelectors({ uf, city, onChange }: LocationSelectorsProps) {
@@ -39,7 +39,7 @@ export function LocationSelectors({ uf, city, onChange }: LocationSelectorsProps
           value={uf || ""}
           onValueChange={(val) => {
             const state = BR_STATES.find(s => s.uf === val);
-            onChange({ uf: val, city: "", stateName: state?.name });
+            onChange({ uf: val, city: "", stateName: state?.name || "" });
           }}
         >
           <SelectTrigger>

@@ -123,15 +123,24 @@ function AdsPage() {
     photos: [],
     city: "",
     stateUf: "",
+    stateName: "",
   });
 
 
   /** Salva a alteração e recalcula a pontuação de alcance do anúncio. */
-  const save = (ad: AdDoc, data: Record<string, unknown>) =>
+  const save = (ad: AdDoc, data: Record<string, unknown>) => {
+    const updateData = { ...data };
+    
+    // Safety: don't allow undefined stateName
+    if (updateData["stateName"] === undefined && ad.stateName === undefined) {
+      updateData["stateName"] = "";
+    }
+
     patch.mutate({
       id: ad.id,
-      data: { ...data, reachScore: computeReach({ ...ad, ...data } as AdDoc, config) },
+      data: { ...updateData, reachScore: computeReach({ ...ad, ...updateData } as AdDoc, config) },
     });
+  };
 
   const ads = data ?? [];
   const categories = useMemo(
@@ -309,10 +318,11 @@ function AdsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              onClick={() => {
-                                setAdDraft(ad);
-                                setEditing(ad);
-                              }}
+                                onClick={() => {
+                                  setAdDraft({ ...ad, stateName: ad.stateName || "" });
+                                  setEditing(ad);
+                                  setCreating(true);
+                                }}
                             >
                               <Edit className="size-4" /> Editar anúncio
                             </DropdownMenuItem>
@@ -729,7 +739,7 @@ function AdsPage() {
             <LocationSelectors
               uf={adDraft.stateUf || ""}
               city={adDraft.city || ""}
-              onChange={(loc) => setAdDraft((prev) => ({ ...prev, uf: loc.uf, city: loc.city, stateUf: loc.uf, stateName: loc.stateName }))}
+              onChange={(loc) => setAdDraft((prev) => ({ ...prev, city: loc.city, stateUf: loc.uf, stateName: loc.stateName || "" }))}
             />
 
             <div className="space-y-2">
@@ -762,6 +772,7 @@ function AdsPage() {
               onClick={() => {
                 const finalAd = {
                   ...adDraft,
+                  stateName: adDraft.stateName || "",
                   viewsCount: adDraft.viewsCount || 0,
                   whatsappClicksCount: adDraft.whatsappClicksCount || 0,
                   reportsCount: adDraft.reportsCount || 0,
@@ -785,6 +796,7 @@ function AdsPage() {
                         photos: [],
                         city: "",
                         stateUf: "",
+                        stateName: "",
                       });
                     }
                   });
@@ -802,6 +814,7 @@ function AdsPage() {
                         photos: [],
                         city: "",
                         stateUf: "",
+                        stateName: "",
                       });
                     },
                   });
