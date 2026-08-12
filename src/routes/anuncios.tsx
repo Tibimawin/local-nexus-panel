@@ -310,10 +310,11 @@ function AdsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem
-                              onClick={() => {
-                                setAdDraft(ad);
-                                setEditing(ad);
-                              }}
+                                onClick={() => {
+                                  setAdDraft({ ...ad, stateName: ad.stateName || "" });
+                                  setEditing(ad);
+                                  setCreating(true);
+                                }}
                             >
                               <Edit className="size-4" /> Editar anúncio
                             </DropdownMenuItem>
