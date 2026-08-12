@@ -84,7 +84,7 @@ function LoginPage() {
             </p>
           </div>
 
-          {user && !isAdmin && ready && (
+          {user && !isAdmin && ready && configured && (
             <div className="mb-6 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
               <p className="font-semibold">Acesso negado</p>
               <p className="mt-1 opacity-90">
