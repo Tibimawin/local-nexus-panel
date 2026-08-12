@@ -25,8 +25,9 @@ export function ImageUploader({ images, onChange, maxImages = 6 }: ImageUploader
         if (newImages.length >= maxImages) break;
         
         const file = files[i];
-        const reader = new FileReader();
+        if (!file) continue;
         
+        const reader = new FileReader();
         const base64Promise = new Promise<string>((resolve) => {
           reader.onload = () => resolve(reader.result as string);
           reader.readAsDataURL(file);
