@@ -123,6 +123,7 @@ function AdsPage() {
     photos: [],
     city: "",
     stateUf: "",
+    stateName: "",
   });
 
 
