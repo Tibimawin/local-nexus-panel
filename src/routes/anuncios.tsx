@@ -130,14 +130,10 @@ function AdsPage() {
   /** Salva a alteração e recalcula a pontuação de alcance do anúncio. */
   const save = (ad: AdDoc, data: Record<string, unknown>) => {
     const updateData = { ...data };
-    if ('stateUf' in updateData && !('stateName' in updateData)) {
-      // If we are updating location via simple patch, we might need to ensure stateName isn't lost
-      // but usually save() is used for status/boost/tier which don't touch location.
-    }
     
     // Safety: don't allow undefined stateName
-    if (updateData.stateName === undefined && ad.stateName === undefined) {
-      updateData.stateName = "";
+    if (updateData["stateName"] === undefined && ad.stateName === undefined) {
+      updateData["stateName"] = "";
     }
 
     patch.mutate({
