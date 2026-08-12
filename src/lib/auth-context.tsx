@@ -115,6 +115,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, configured, user, profile]);
 
+  if (!ready) {
+    return (
+      <div className="fixed inset-0 flex flex-col items-center justify-center bg-background z-50 animate-in fade-in duration-500">
+        <div className="relative flex flex-col items-center gap-6">
+          <div className="relative">
+            <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping" />
+            <img 
+              src="/logo.png" 
+              alt="AchouJá Logo" 
+              className="h-24 w-auto relative z-10 animate-in zoom-in-50 duration-700"
+            />
+          </div>
+          <div className="flex flex-col items-center gap-2">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">AchouJá</h1>
+            <div className="flex gap-1.5">
+              <div className="h-2 w-2 rounded-full bg-primary animate-bounce [animation-delay:-0.3s]" />
+              <div className="h-2 w-2 rounded-full bg-primary animate-bounce [animation-delay:-0.15s]" />
+              <div className="h-2 w-2 rounded-full bg-primary animate-bounce" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
