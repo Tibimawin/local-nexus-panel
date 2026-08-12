@@ -39,7 +39,7 @@ export function LocationSelectors({ uf, city, onChange }: LocationSelectorsProps
           value={uf || ""}
           onValueChange={(val) => {
             const state = BR_STATES.find(s => s.uf === val);
-            onChange({ uf: val, city: "", stateName: state?.name });
+            onChange({ uf: val, city: "", stateName: state?.name || "" });
           }}
         >
           <SelectTrigger>
