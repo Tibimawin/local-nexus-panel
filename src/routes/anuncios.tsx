@@ -772,6 +772,7 @@ function AdsPage() {
               onClick={() => {
                 const finalAd = {
                   ...adDraft,
+                  stateName: adDraft.stateName || "",
                   viewsCount: adDraft.viewsCount || 0,
                   whatsappClicksCount: adDraft.whatsappClicksCount || 0,
                   reportsCount: adDraft.reportsCount || 0,
