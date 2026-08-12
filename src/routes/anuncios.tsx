@@ -814,9 +814,6 @@ function AdsPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!editing} onOpenChange={(o) => { if(!o) { setEditing(null); setCreating(false); } }}>
-        {/* We use the same content as Creating, so we just trigger 'creating' state when editing starts */}
-      </Dialog>
 
     </AdminLayout>
 
