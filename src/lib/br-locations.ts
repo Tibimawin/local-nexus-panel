@@ -26,15 +26,17 @@ export const BR_STATES = [
   { uf: 'SP', name: 'São Paulo' },
   { uf: 'SE', name: 'Sergipe' },
   { uf: 'TO', name: 'Tocantins' }
-];
+].sort((a, b) => a.name.localeCompare(b.name));
 
-// Simplified cities list for the most common ones or we could fetch from IBGE API dynamically
-export const getCitiesByState = async (uf: string) => {
+export const getCitiesByState = async (uf: string): Promise<string[]> => {
+  if (!uf) return [];
   try {
     const response = await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios`);
+    if (!response.ok) return [];
     const data = await response.json();
-    return data.map((c: any) => c.nome).sort();
+    return data.map((c: { nome: string }) => c.nome).sort();
   } catch (e) {
+    console.error("Error fetching cities:", e);
     return [];
   }
 };
