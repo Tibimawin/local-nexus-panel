@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ImagePlus, X, Loader2 } from "lucide-react";
-import { uploadImage } from "@/lib/cloudinary.ts";
+import { uploadImage } from "@/lib/cloudinary";
 import { useServerFn } from "@tanstack/react-start";
 
 interface ImageUploaderProps {
@@ -33,7 +33,7 @@ export function ImageUploader({ images, onChange, maxImages = 6 }: ImageUploader
         });
         
         const base64 = await base64Promise;
-        const url = await uploadFn({ fileBase64: base64, fileName: file.name });
+        const url = await uploadFn({ data: { fileBase64: base64, fileName: file.name } });
         newImages.push(url);
       }
       onChange(newImages);
