@@ -30,7 +30,7 @@ export function useReachConfig() {
       return setReachConfig(raw);
     },
     enabled,
-    staleTime: Infinity,
+    staleTime: 5000, // Reduced from Infinity to allow refresh if needed
   });
 
   useEffect(() => {

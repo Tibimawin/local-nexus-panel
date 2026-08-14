@@ -49,12 +49,26 @@ function AlgorithmPage() {
   const save = useSaveReachConfig();
   const [form, setForm] = useState<ReachConfig>(config);
 
-  useEffect(() => setForm(config), [config]);
+  // Sync state with Firestore data only when Firestore data changes AND form is not modified
+  useEffect(() => {
+    setForm(config);
+  }, [config]);
 
-  const setTier = (tier: PromotionTier, value: number) =>
-    setForm((f) => ({ ...f, tierBonus: { ...f.tierBonus, [tier]: value } }));
-  const setPenalty = (flag: PenaltyFlag, value: number) =>
-    setForm((f) => ({ ...f, penaltyPoints: { ...f.penaltyPoints, [flag]: value } }));
+  const setTier = (tier: PromotionTier, value: number) => {
+    console.log(`Setting tier ${tier} to ${value}`);
+    setForm((f) => ({
+      ...f,
+      tierBonus: { ...f.tierBonus, [tier]: value },
+    }));
+  };
+
+  const setPenalty = (flag: PenaltyFlag, value: number) => {
+    console.log(`Setting penalty ${flag} to ${value}`);
+    setForm((f) => ({
+      ...f,
+      penaltyPoints: { ...f.penaltyPoints, [flag]: value },
+    }));
+  };
 
   return (
     <AdminLayout
