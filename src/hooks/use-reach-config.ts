@@ -58,13 +58,34 @@ export function useReachConfig() {
 export function useSaveReachConfig() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (config: ReachConfig) =>
-      saveDoc(REACH_COLLECTION, REACH_DOC, config as unknown as Record<string, unknown>),
+    mutationFn: async (config: ReachConfig) => {
+      // Garantir que todos os campos sejam números válidos antes de salvar
+      const cleanConfig = {
+        tierBonus: {
+          normal: Number(config.tierBonus.normal) || 0,
+          destaque: Number(config.tierBonus.destaque) || 0,
+          super_destaque: Number(config.tierBonus.super_destaque) || 0,
+        },
+        boostPoints: Number(config.boostPoints) || 0,
+        penaltyPoints: {
+          incompleto: Number(config.penaltyPoints.incompleto) || 0,
+          duplicado: Number(config.penaltyPoints.duplicado) || 0,
+          spam: Number(config.penaltyPoints.spam) || 0,
+        },
+        reportPenalty: Number(config.reportPenalty) || 0,
+        reportPenaltyMax: Number(config.reportPenaltyMax) || 0,
+      };
+      
+      return saveDoc(REACH_COLLECTION, REACH_DOC, cleanConfig as unknown as Record<string, unknown>);
+    },
     onSuccess: (_r, config) => {
       setReachConfig(config);
-      qc.setQueryData(["reach-config"], config);
-      toast.success("Parâmetros do algoritmo salvos");
+      qc.invalidateQueries({ queryKey: ["reach-config"] });
+      toast.success("Parâmetros do algoritmo salvos e refletidos no app");
     },
-    onError: (e: Error) => toast.error(e.message || "Falha ao salvar parâmetros"),
+    onError: (e: Error) => {
+      console.error("Erro ao salvar configuração do algoritmo:", e);
+      toast.error(e.message || "Falha ao salvar parâmetros. Verifique sua conexão.");
+    },
   });
 }
