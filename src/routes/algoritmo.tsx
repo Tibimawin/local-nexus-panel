@@ -139,11 +139,24 @@ function AlgorithmPage() {
         </Card>
 
         <div className="flex flex-wrap gap-3">
-          <Button variant="brand" disabled={save.isPending} onClick={() => save.mutate(form)}>
-            <Save className="size-4" /> Salvar parâmetros
+          <Button 
+            variant="brand" 
+            disabled={save.isPending} 
+            onClick={() => {
+              console.log("Save button clicked, sending form:", form);
+              save.mutate(form);
+            }}
+          >
+            {save.isPending ? "Salvando..." : "Salvar parâmetros"}
           </Button>
-          <Button variant="outline" onClick={() => setForm(DEFAULT_REACH_CONFIG)}>
-            <RotateCcw className="size-4" /> Restaurar padrões
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              console.log("Restoring defaults");
+              setForm(DEFAULT_REACH_CONFIG);
+            }}
+          >
+            <RotateCcw className="size-4 mr-2" /> Restaurar padrões
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
