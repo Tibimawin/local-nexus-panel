@@ -63,5 +63,13 @@ export async function fetchDoc<T>(name: string, id: string): Promise<T | null> {
 
 export async function saveDoc(name: string, id: string, data: Record<string, unknown>) {
   const { db } = getFirebase();
-  await setDoc(doc(db, name, id), data, { merge: true });
+  const docRef = doc(db, name, id);
+  console.log(`Saving document ${name}/${id}:`, data);
+  try {
+    await setDoc(docRef, data, { merge: true });
+    console.log(`Document ${name}/${id} saved successfully`);
+  } catch (error) {
+    console.error(`Error saving document ${name}/${id}:`, error);
+    throw error;
+  }
 }

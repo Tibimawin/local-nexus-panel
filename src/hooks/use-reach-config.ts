@@ -36,18 +36,28 @@ export function useReachConfig() {
     let unsub: (() => void) | undefined;
     try {
       const { db } = getFirebase();
+      const docRef = doc(db, REACH_COLLECTION, REACH_DOC);
+      console.log("Setting up snapshot for:", REACH_COLLECTION, REACH_DOC);
+      
       unsub = onSnapshot(
-        doc(db, REACH_COLLECTION, REACH_DOC),
+        docRef,
         (snap) => {
-          const next = setReachConfig(
-            snap.exists() ? (snap.data() as Partial<ReachConfig>) : DEFAULT_REACH_CONFIG,
-          );
-          qc.setQueryData(["reach-config"], next);
+          if (snap.exists()) {
+            console.log("Reach config updated from Firestore:", snap.data());
+            const next = setReachConfig(snap.data() as Partial<ReachConfig>);
+            qc.setQueryData(["reach-config"], next);
+          } else {
+            console.log("Reach config doc does not exist, using defaults");
+            const next = setReachConfig(DEFAULT_REACH_CONFIG);
+            qc.setQueryData(["reach-config"], next);
+          }
         },
-        () => undefined,
+        (error) => {
+          console.error("Firestore snapshot error for reach-config:", error);
+        }
       );
-    } catch {
-      /* configuração ausente */
+    } catch (err) {
+      console.error("Error setting up Firestore listener:", err);
     }
     return () => unsub?.();
   }, [enabled, qc]);
