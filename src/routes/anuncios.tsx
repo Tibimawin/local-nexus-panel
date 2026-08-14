@@ -114,7 +114,7 @@ function AdsPage() {
   const [penalizing, setPenalizing] = useState<AdDoc | null>(null);
   const [sort, setSort] = useState("recentes");
   const [editing, setEditing] = useState<AdDoc | null>(null);
-  const [adDraft, setAdDraft] = useState<Partial<AdDoc>>({
+  const initialAdDraft: Partial<AdDoc> = {
     status: "ativo",
     promotionTier: "normal",
     isPromoted: false,
@@ -124,7 +124,15 @@ function AdsPage() {
     city: "",
     stateUf: "",
     stateName: "",
-  });
+    title: "",
+    description: "",
+    whatsapp: "",
+    categoryId: "",
+    categoryName: "",
+    advertiserId: "",
+    advertiserName: "",
+  };
+  const [adDraft, setAdDraft] = useState<Partial<AdDoc>>(initialAdDraft);
 
 
   /** Salva a alteração e recalcula a pontuação de alcance do anúncio. */
@@ -581,16 +589,7 @@ function AdsPage() {
         setCreating(o);
         if (!o) {
           setEditing(null);
-          setAdDraft({
-            status: "ativo",
-            promotionTier: "normal",
-            isPromoted: false,
-            price: 0,
-            isQuoteOnly: false,
-            photos: [],
-            city: "",
-            stateUf: "",
-          });
+          setAdDraft(initialAdDraft);
         }
       }}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
@@ -787,17 +786,7 @@ function AdsPage() {
                     onSuccess: () => {
                       setCreating(false);
                       setEditing(null);
-                      setAdDraft({
-                        status: "ativo",
-                        promotionTier: "normal",
-                        isPromoted: false,
-                        price: 0,
-                        isQuoteOnly: false,
-                        photos: [],
-                        city: "",
-                        stateUf: "",
-                        stateName: "",
-                      });
+                      setAdDraft(initialAdDraft);
                     }
                   });
                 } else {
@@ -805,17 +794,7 @@ function AdsPage() {
                   createAd.mutate(finalAd, {
                     onSuccess: () => {
                       setCreating(false);
-                      setAdDraft({
-                        status: "ativo",
-                        promotionTier: "normal",
-                        isPromoted: false,
-                        price: 0,
-                        isQuoteOnly: false,
-                        photos: [],
-                        city: "",
-                        stateUf: "",
-                        stateName: "",
-                      });
+                      setAdDraft(initialAdDraft);
                     },
                   });
                 }
