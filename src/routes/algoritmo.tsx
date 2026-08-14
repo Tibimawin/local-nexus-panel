@@ -180,6 +180,7 @@ function AlgorithmPage() {
             variant="outline" 
             onClick={() => {
               console.log("Restoring defaults");
+              setIsModified(true);
               setForm(DEFAULT_REACH_CONFIG);
             }}
           >
