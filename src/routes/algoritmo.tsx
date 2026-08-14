@@ -147,6 +147,7 @@ function AlgorithmPage() {
               save.mutate(form);
             }}
           >
+            <Save className="size-4 mr-2" />
             {save.isPending ? "Salvando..." : "Salvar parâmetros"}
           </Button>
           <Button 
@@ -159,6 +160,10 @@ function AlgorithmPage() {
             <RotateCcw className="size-4 mr-2" /> Restaurar padrões
           </Button>
         </div>
+        <p className="text-xs text-muted-foreground">
+          Os valores ficam salvos no Firestore (settings/reach_algorithm) e valem imediatamente para
+          o painel e para o aplicativo.
+        </p>
         <p className="text-xs text-muted-foreground">
           Os valores ficam salvos no Firestore (settings/reach_algorithm) e valem imediatamente para
           o painel e para o aplicativo.
