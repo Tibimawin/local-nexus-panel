@@ -48,14 +48,18 @@ function AlgorithmPage() {
   const { config } = useReachConfig();
   const save = useSaveReachConfig();
   const [form, setForm] = useState<ReachConfig>(config);
+  const [isModified, setIsModified] = useState(false);
 
   // Sync state with Firestore data only when Firestore data changes AND form is not modified
   useEffect(() => {
-    setForm(config);
-  }, [config]);
+    if (!isModified) {
+      setForm(config);
+    }
+  }, [config, isModified]);
 
   const setTier = (tier: PromotionTier, value: number) => {
     console.log(`Setting tier ${tier} to ${value}`);
+    setIsModified(true);
     setForm((f) => ({
       ...f,
       tierBonus: { ...f.tierBonus, [tier]: value },
@@ -64,10 +68,16 @@ function AlgorithmPage() {
 
   const setPenalty = (flag: PenaltyFlag, value: number) => {
     console.log(`Setting penalty ${flag} to ${value}`);
+    setIsModified(true);
     setForm((f) => ({
       ...f,
       penaltyPoints: { ...f.penaltyPoints, [flag]: value },
     }));
+  };
+
+  const setGeneral = (key: keyof ReachConfig, value: number) => {
+    setIsModified(true);
+    setForm((f) => ({ ...f, [key]: value }));
   };
 
   return (
@@ -112,7 +122,7 @@ function AlgorithmPage() {
               id="boost"
               label="Pontos por impulso"
               value={form.boostPoints}
-              onChange={(v) => setForm((f) => ({ ...f, boostPoints: v }))}
+              onChange={(v) => setGeneral("boostPoints", v)}
             />
           </CardContent>
         </Card>
@@ -141,13 +151,13 @@ function AlgorithmPage() {
               id="report-penalty"
               label="Desconto por denúncia"
               value={form.reportPenalty}
-              onChange={(v) => setForm((f) => ({ ...f, reportPenalty: v }))}
+              onChange={(v) => setGeneral("reportPenalty", v)}
             />
             <NumberField
               id="report-max"
               label="Desconto máximo por denúncias"
               value={form.reportPenaltyMax}
-              onChange={(v) => setForm((f) => ({ ...f, reportPenaltyMax: v }))}
+              onChange={(v) => setGeneral("reportPenaltyMax", v)}
             />
           </CardContent>
         </Card>
@@ -158,7 +168,9 @@ function AlgorithmPage() {
             disabled={save.isPending} 
             onClick={() => {
               console.log("Save button clicked, sending form:", form);
-              save.mutate(form);
+              save.mutate(form, {
+                onSuccess: () => setIsModified(false)
+              });
             }}
           >
             <Save className="size-4 mr-2" />
