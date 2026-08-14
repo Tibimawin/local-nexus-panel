@@ -164,10 +164,6 @@ function AlgorithmPage() {
           Os valores ficam salvos no Firestore (settings/reach_algorithm) e valem imediatamente para
           o painel e para o aplicativo.
         </p>
-        <p className="text-xs text-muted-foreground">
-          Os valores ficam salvos no Firestore (settings/reach_algorithm) e valem imediatamente para
-          o painel e para o aplicativo.
-        </p>
       </div>
     </AdminLayout>
   );
