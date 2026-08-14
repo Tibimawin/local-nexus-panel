@@ -58,7 +58,10 @@ export function LocationSelectors({ uf, city, onChange }: LocationSelectorsProps
         <Label>Cidade</Label>
         <Select
           value={city || ""}
-          onValueChange={(val) => onChange({ uf, city: val })}
+          onValueChange={(val) => {
+            const state = BR_STATES.find(s => s.uf === uf);
+            onChange({ uf, city: val, stateName: state?.name || "" });
+          }}
           disabled={!uf || loadingCities}
         >
           <SelectTrigger>
