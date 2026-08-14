@@ -203,9 +203,10 @@ function NumberField({
         id={id}
         type="number"
         min={0}
-        value={String(value || 0)}
+        value={value}
         onChange={(e) => {
-          const v = e.target.value === "" ? 0 : Number(e.target.value);
+          const raw = e.target.value;
+          const v = raw === "" ? 0 : Number(raw);
           onChange(isNaN(v) ? 0 : v);
         }}
       />
