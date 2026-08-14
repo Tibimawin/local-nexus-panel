@@ -24,7 +24,9 @@ export function useReachConfig() {
   const query = useQuery({
     queryKey: ["reach-config"],
     queryFn: async () => {
+      console.log("Fetching reach-config from Firestore...");
       const raw = await fetchDoc<Partial<ReachConfig>>(REACH_COLLECTION, REACH_DOC);
+      console.log("Raw reach-config from Firestore:", raw);
       return setReachConfig(raw);
     },
     enabled,
