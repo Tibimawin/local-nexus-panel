@@ -90,8 +90,10 @@ export function useSaveReachConfig() {
       
       return saveDoc(REACH_COLLECTION, REACH_DOC, cleanConfig as unknown as Record<string, unknown>);
     },
-    onSuccess: (_r, config) => {
+    onSuccess: (result, config) => {
+      console.log("Save successful:", result);
       setReachConfig(config);
+      qc.setQueryData(["reach-config"], config);
       qc.invalidateQueries({ queryKey: ["reach-config"] });
       toast.success("Parâmetros do algoritmo salvos e refletidos no app");
     },

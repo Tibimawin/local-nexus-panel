@@ -193,7 +193,7 @@ function NumberField({
   id: string;
   label: string;
   hint?: string;
-  value: number;
+  value: number | undefined;
   onChange: (value: number) => void;
 }) {
   return (
