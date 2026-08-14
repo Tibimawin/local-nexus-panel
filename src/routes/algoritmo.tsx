@@ -216,7 +216,7 @@ function NumberField({
         id={id}
         type="number"
         min={0}
-        value={value}
+        value={value === undefined ? "" : value}
         onChange={(e) => {
           const raw = e.target.value;
           const v = raw === "" ? 0 : Number(raw);
