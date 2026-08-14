@@ -175,8 +175,11 @@ function NumberField({
         id={id}
         type="number"
         min={0}
-        value={String(value)}
-        onChange={(e) => onChange(Number(e.target.value) || 0)}
+        value={String(value || 0)}
+        onChange={(e) => {
+          const v = e.target.value === "" ? 0 : Number(e.target.value);
+          onChange(isNaN(v) ? 0 : v);
+        }}
       />
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
