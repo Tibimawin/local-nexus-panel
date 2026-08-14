@@ -48,13 +48,37 @@ function AlgorithmPage() {
   const { config } = useReachConfig();
   const save = useSaveReachConfig();
   const [form, setForm] = useState<ReachConfig>(config);
+  const [isModified, setIsModified] = useState(false);
 
-  useEffect(() => setForm(config), [config]);
+  // Sync state with Firestore data only when Firestore data changes AND form is not modified
+  useEffect(() => {
+    if (!isModified) {
+      setForm(config);
+    }
+  }, [config, isModified]);
 
-  const setTier = (tier: PromotionTier, value: number) =>
-    setForm((f) => ({ ...f, tierBonus: { ...f.tierBonus, [tier]: value } }));
-  const setPenalty = (flag: PenaltyFlag, value: number) =>
-    setForm((f) => ({ ...f, penaltyPoints: { ...f.penaltyPoints, [flag]: value } }));
+  const setTier = (tier: PromotionTier, value: number) => {
+    console.log(`Setting tier ${tier} to ${value}`);
+    setIsModified(true);
+    setForm((f) => ({
+      ...f,
+      tierBonus: { ...f.tierBonus, [tier]: value },
+    }));
+  };
+
+  const setPenalty = (flag: PenaltyFlag, value: number) => {
+    console.log(`Setting penalty ${flag} to ${value}`);
+    setIsModified(true);
+    setForm((f) => ({
+      ...f,
+      penaltyPoints: { ...f.penaltyPoints, [flag]: value },
+    }));
+  };
+
+  const setGeneral = (key: keyof ReachConfig, value: number) => {
+    setIsModified(true);
+    setForm((f) => ({ ...f, [key]: value }));
+  };
 
   return (
     <AdminLayout
@@ -98,7 +122,7 @@ function AlgorithmPage() {
               id="boost"
               label="Pontos por impulso"
               value={form.boostPoints}
-              onChange={(v) => setForm((f) => ({ ...f, boostPoints: v }))}
+              onChange={(v) => setGeneral("boostPoints", v)}
             />
           </CardContent>
         </Card>
@@ -127,13 +151,13 @@ function AlgorithmPage() {
               id="report-penalty"
               label="Desconto por denúncia"
               value={form.reportPenalty}
-              onChange={(v) => setForm((f) => ({ ...f, reportPenalty: v }))}
+              onChange={(v) => setGeneral("reportPenalty", v)}
             />
             <NumberField
               id="report-max"
               label="Desconto máximo por denúncias"
               value={form.reportPenaltyMax}
-              onChange={(v) => setForm((f) => ({ ...f, reportPenaltyMax: v }))}
+              onChange={(v) => setGeneral("reportPenaltyMax", v)}
             />
           </CardContent>
         </Card>
@@ -144,7 +168,9 @@ function AlgorithmPage() {
             disabled={save.isPending} 
             onClick={() => {
               console.log("Save button clicked, sending form:", form);
-              save.mutate(form);
+              save.mutate(form, {
+                onSuccess: () => setIsModified(false)
+              });
             }}
           >
             <Save className="size-4 mr-2" />
@@ -154,6 +180,7 @@ function AlgorithmPage() {
             variant="outline" 
             onClick={() => {
               console.log("Restoring defaults");
+              setIsModified(true);
               setForm(DEFAULT_REACH_CONFIG);
             }}
           >
@@ -179,7 +206,7 @@ function NumberField({
   id: string;
   label: string;
   hint?: string;
-  value: number;
+  value: number | undefined;
   onChange: (value: number) => void;
 }) {
   return (
@@ -189,9 +216,10 @@ function NumberField({
         id={id}
         type="number"
         min={0}
-        value={String(value || 0)}
+        value={value === undefined ? "" : value}
         onChange={(e) => {
-          const v = e.target.value === "" ? 0 : Number(e.target.value);
+          const raw = e.target.value;
+          const v = raw === "" ? 0 : Number(raw);
           onChange(isNaN(v) ? 0 : v);
         }}
       />
